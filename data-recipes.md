@@ -31,7 +31,9 @@ $t | sort-by age --reverse
 
 ```nu
 [1 2 3] | each {|x| $x * 2 }            # [2 4 6]
-[1 2 3] | each {|x| if $x == 2 { $x * 10 } else { continue } }  # skip condicional
+[1 2 3] | each {|x| if $x == 2 { null } else { $x * 10 } } | compact   # [10 30] skip condicional
+# NO hay continue/break dentro de closures de each: son de loops y dan error
+# de compilación (nu::compile::not_in_a_loop) [verificado 0.116.1]
 [1 2 3] | reduce {|it, acc| $acc + $it }  # fold: it, acc
 [1 2 3] | reduce -f 0 {|it, acc| $acc + $it }
 1..5 | enumerate                          # [{index, item}]

@@ -97,6 +97,36 @@ load-env {A: 1, B: 2}     # set múltiple
   usar `const path = ...` o el flag `--dependencies` de view source para inspeccionar).
 - `mut` + `for` puede mutar en el mismo scope; las closures no ven `mut` externo.
 
+## try/catch NO atrapa errores de parseo ni compilación [verificado 0.116.1]
+
+`try { 1..3 | str join "," } catch {...}` NO atrapa nada: `input_type_mismatch` es
+error de PARSE y mata el script/`nu -c` entero antes de ejecutar. Idem errores de
+compilación (`nu::compile::not_in_a_loop`). try/catch solo cubre errores RUNTIME.
+
+## continue/break solo en loops [verificado 0.116.1]
+
+Dentro de la closure de `each`/`par-each`, `continue` da error de compilación
+(`nu::compile::not_in_a_loop`). Skip condicional idiomático:
+`each {|x| if $c { null } else { valor } } | compact`.
+
+## save: contenido por pipeline, path como argumento [verificado 0.116.1]
+
+`'contenido' | save out.txt` ✓. Invertir el orden (`out.txt | save 'contenido'`) crea
+SILENCIOSAMENTE un archivo cuyo nombre es el contenido. Verificar el orden al escribir.
+
+## Errores y edge cases verificados
+
+- `job send` a id inexistente → error "Job 999 not found" [verificado].
+- `str join` requiere lista de strings; sobre un range falla en PARSE time.
+  Idioma correcto: `1..3 | each {|i| $i | into string } | str join ','` [verificado].
+- Claves de record con espacios: `{"mi clave": 7}` y acceso `$r."mi clave"` [verificado].
+- `group-by` devuelve record cuyas claves son STRINGS de los valores [verificado].
+- `split column` genera columnas `column0, column1...` (renombrar luego si hace falta) [verificado].
+- Duraciones se suman: `5sec + 1sec` → `6sec` [verificado].
+- Spread en listas: `[1 2 ...$resto]` [verificado].
+- `reduce -f <inicial>` para fold con acumulador [verificado].
+- `uniq-by` conserva la primera aparición por clave [verificado].
+
 ## Exports de scripts con shebang
 
 Un script `.nu` con `def main` ejecuta main con los argv; sin main, ejecuta el archivo

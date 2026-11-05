@@ -22,3 +22,9 @@ marcados **[verificado 0.116.1]** se ejecutaron y confirmaron en esta máquina.
 - [syntax-gotchas.md](syntax-gotchas.md) — casos borde de sintaxis, quoting, tipos
 - [data-recipes.md](data-recipes.md) — recetas de listas/records/tables
 - [version-diffs.md](version-diffs.md) — qué cambió por versión (0.112 → 0.116)
+
+## Mantenimiento
+
+Actualizar mirror + reindexar: `nu scripts/update-kb.nu` (o `--skip-index`).
+Caso nuevo verificado → agregar a la nota correspondiente con etiqueta `[verificado <versión>]` y reindexar.
+
