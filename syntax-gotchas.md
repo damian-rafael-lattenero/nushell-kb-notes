@@ -127,6 +127,12 @@ SILENCIOSAMENTE un archivo cuyo nombre es el contenido. Verificar el orden al es
 - `reduce -f <inicial>` para fold con acumulador [verificado].
 - `uniq-by` conserva la primera aparición por clave [verificado].
 
+## run-external y flags del external [verificado 0.116.1]
+
+`run-external $BIN query X --k 1` NO compila: nu parsea `--k` como flag de
+`run-external` (parse error `unknown_flag`). Los flags del external se pasan con
+spread: `run-external $BIN ...["query", X, "--k", "1"]`.
+
 ## Exports de scripts con shebang
 
 Un script `.nu` con `def main` ejecuta main con los argv; sin main, ejecuta el archivo
