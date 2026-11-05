@@ -14,6 +14,28 @@ marcados **[verificado 0.116.1]** se ejecutaron y confirmaron en esta máquina.
 4. Los jobs son **threads**, no procesos: mueren al salir de `nu -c` o de un script.
    Nada que deba sobrevivir al proceso va en `job spawn` → LaunchAgent o pestaña Ghostty.
 
+## Buenas prácticas FP-reactivas obligatorias (desde 05/11/2026)
+
+El código shell aplica los mismos principios que el resto del stack (ver la FP-KB del
+brain: `~/Projects/fp-kb/notes`):
+
+- **Pureza**: funciones y pipelines sin efectos ocultos; los efectos (colima, docker,
+  red, filesystem) viven en los bordes del script, señalables.
+- **Errores como valores**: `complete` para externals (nunca ignorar exit codes),
+  `try/catch` para lo recuperable, `error make` para fallas propias. `complete`+
+  decisión explícita reemplaza a la suma ciega de exit codes del bash.
+- **Tipos precisos**: `def` con firma tipada (`duration`, `int`, `path`), records con
+  claves exactas, newtypes donde el dominio lo pide.
+- **Cero busy-waiting, cero deadlocks**: mailboxes `job send/recv`; TODO `job recv`
+  en un script lleva `--timeout` + try/catch (un recv sin timeout bloquea para siempre
+  si el job muere antes de mandar el mensaje).
+- **Retries controlados**: loops con contador de intentos acotado o schedule corto con
+  condición de salida; jamás `while true` sin salida.
+- **Timeout máximo explícito en toda espera**: el script debe poder abortar solo.
+- **Concurrencia estructurada**: cada job tiene dueño claro; tareas huérfanas prohibidas.
+
+El "bash del pasado" (sleep + check + hope) se considera deuda técnica, no idiomatismo.
+
 ## Archivos
 
 - [reactive-jobs.md](reactive-jobs.md) — jobs, mailboxes, patterns de espera sin sleep
