@@ -4,6 +4,31 @@ Nushell 0.116.x tiene message-passing nativo: `job spawn` / `job send` / `job re
 El reemplazo de `sleep 150; check; check` es: spawnear el trabajo, y que avise al mailbox
 del main thread al terminar. El main thread bloquea en `job recv` — cero polling.
 
+## LA LEY DE ESPERA [actualizada 9/11 — el patrón superior es el DEFAULT]
+
+1. **DEFAULT — el job bloquea en el hijo + mailbox + `--timeout` de seguro.** El trabajo
+   externo (hasta uno de launchd) corre DENTRO de `job spawn`: el thread bloquea en el
+   proceso hijo — eso NO es busy-wait — y al terminar despierta al main con `job send 0`.
+   El main duerme en `job recv --timeout X`; **el timeout es la señal de fallo** (lanza
+   error → `job kill` + `error make`). Demostrado en vivo 9/11 con el indexador del brain:
+
+   ```nu
+   let id = job spawn --description 'index' {
+     ~/Projects/agent-brain/core/build/install/agent-brain/bin/agent-brain index | complete | ignore
+     'index-done' | job send 0
+   }
+   let msg = try { job recv --timeout 3min } catch {
+     job kill $id
+     error make {msg: '3 min sin terminar es señal de fallo'}
+   }
+   ```
+
+2. **FALLBACK — tanda medida de ≤9 s.** SOLO cuando el evento es inalcanzable: la
+   condición vive en un sistema ajeno sin eventos (una DB vía HTTP de otro proceso, el
+   efecto de un job cuya señal solo se lee en otro servicio). Nunca como atajo del (1).
+
+3. **`watch`** para eventos de filesystem (un archivo que cambia ES el evento).
+
 ## Reglas duras
 
 - **Jobs son threads, no procesos** (ver book/background_jobs.md): mueren cuando el
