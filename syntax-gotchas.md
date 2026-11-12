@@ -137,3 +137,21 @@ spread: `run-external $BIN ...["query", X, "--k", "1"]`.
 
 Un script `.nu` con `def main` ejecuta main con los argv; sin main, ejecuta el archivo
 top-to-bottom. `nu --stdin`, `nu -c`, `nu script.nu` son las tres entradas.
+
+## complete vs command-not-found; spread de strings; firmas tipadas con dientes [verificado 0.116.1]
+
+Tres casos borde confirmados en vivo el 12/11/2026 construyendo un build script tipado
+(`~/Projects/cv/build.nu`):
+
+- `do { ^cmd } | complete` NO captura command-not-found: levanta
+  `nu::shell::external_command`. Para sondear si un binario existe sin morir:
+  `try { run-external 'cmd' '--version' | complete } catch {|err| {exit_code: 127, stdout: '', stderr: $err.msg} }`.
+- **Spread de un string = "Not a list"**: `run-external $c.0 ...$c.1` explota cuando
+  `$c.1` es un elemento string (el spread exige una lista real). Idioma correcto:
+  `run-external $c.0 ...($c | skip 1)`.
+- **Las firmas tipadas tienen dientes en la cola**: una def `nothing -> int` cuyo
+  último statement es un helper `fail` tipado `nothing -> nothing` no compila
+  (`expected int, but command outputs nothing`), y `error make` TAMPOCO unifica
+  (probe: `def f []: nothing -> int { error make {...} }` = parse error
+  `output_type_mismatch`). Estructurar la def para que todo camino produzca el valor
+  prometido (sentinel + validación en el caller) en vez de confiar en un exit temprano.
