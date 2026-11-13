@@ -1,10 +1,10 @@
 # Nushell KB — notas curadas (corpus del brain)
 
 Base de conocimiento curada para escribir código Nushell correcto a la primera.
-Reference version: **0.117.0** (official mirror current as of 13/11; machine: stable
-0.116.1, nightly 0.116.2-nightly). Examples marked **[verified 0.116.1]** / **[verified
-0.117.0]** ran and were confirmed on this machine (0.117 via the official release binary
-in /tmp, machine untouched).
+Reference version: **0.117.0** — mirror current AND machine stable upgraded to 0.117.0
+on 13/11 (brew formula `nushell`, NOT `nu`; `nu-nightly` at `~/.local/bin` is separate).
+Examples marked **[verified 0.116.1]** / **[verified 0.117.0]** ran and were confirmed
+on this machine.
 
 ## Directiva de uso
 

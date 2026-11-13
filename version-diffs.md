@@ -1,9 +1,12 @@
 # Version deltas: what changed and what breaks (0.112 → 0.117)
 
 Reference: official blogs (nushell.github.io/blog, in the `official/blog/` corpus).
-On this machine: stable `nu` = 0.116.1; `nu-nightly` = 0.116.2-nightly (the brain
-LaunchAgent runs nu-nightly). Per-release verification: `nu scripts/verify-0117.nu <bin>`
-(0.117 was fully verified with the official release binary in /tmp, machine untouched).
+On this machine: stable `nu` = **0.117.0** (brew formula `nushell`, upgraded 13/11 —
+`brew upgrade nu` FAILS with "nu not installed"; the formula name is `nushell`);
+`nu-nightly` = 0.116.2-nightly at `~/.local/bin/nu-nightly` (the brain LaunchAgent
+runs nu-nightly — separate install, untouched by brew). Per-release verification:
+`nu scripts/verify-0117.nu <bin>` (0.117 verified twice on 13/11: official binary in
+/tmp, then the installed brew binary — 21/21 both times).
 
 ## 0.117.0 (Nov 2026) — [verified 0.117.0] all 21 cases ran live on 13/11
 
