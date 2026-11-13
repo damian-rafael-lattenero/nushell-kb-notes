@@ -152,6 +152,21 @@ as the head cannot take arguments. For a computed binary path:
 `==` and `true` as cell paths. Wrap in parens BEFORE comparing:
 `(job list | where id == $j | get 0.auto_kill) == true`.
 
+## A bare word in expression position is a COMMAND CALL [verified 0.116.1, 13/11]
+
+`let e: string = /bin/echo` does NOT bind the path string — it RUNS `/bin/echo`
+with no arguments and binds the captured stdout. echo prints one newline and
+captured external output has the trailing newline trimmed, so `$e == ""`
+(looked like a "magic empty string"; it was a real execution). A bare path to a
+real tool EXECUTES it: `let rg: string = /Applications/.../rg` ran rg with NO
+arguments → rg exit 2 → the script died AT THE LET LINE, before any other
+statement (a script that "fails before printing anything" may be executing a
+bare binding). Probes: `/bin/echo hi` bare as a statement prints `hi`;
+`let x = (/bin/echo hi)` → x = "hi" (len 2, newline trimmed). Elements INSIDE
+list literals are VALUES, not calls: `let d: list<string> = [/some/dir]` keeps
+the path strings intact. LAW: quote every path bound in `let`/`const`/`mut`;
+bare words are for command calls only.
+
 ## Exports de scripts con shebang
 
 Un script `.nu` con `def main` ejecuta main con los argv; sin main, ejecuta el archivo
