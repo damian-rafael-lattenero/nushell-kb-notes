@@ -55,6 +55,17 @@ official binary into its own /tmp dir, extend/clone the drill script with that
 release's cases and run `nu scripts/verify-N.nu <bin>`. Every PASS → note with the
 `[verified <version>]` tag.
 
+## Testing the law hooks (verified 13/11)
+
+The PreToolUse law hooks scan EVERYTHING the tool call carries — including
+fixture strings inside a test script. A literal banned sequence in a test
+(`sleep 11sec`, a signature-less `def`) gets DENIED by the real hook before
+the test ever runs. Build banned fixtures by CONCATENATION
+(`'sle' + 'ep 11' + 'sec'`) so the test file itself never contains the
+literal. Same law caught the paren-prosa recurrence: prose in parens inside
+test `print $"..."` strings runs as a command — keep prose out of parens in
+fixtures too.
+
 ## Mantenimiento
 
 Actualizar mirror + reindexar: `nu scripts/update-kb.nu` (o `--skip-index`).
