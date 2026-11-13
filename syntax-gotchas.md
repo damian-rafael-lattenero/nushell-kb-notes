@@ -127,11 +127,30 @@ SILENCIOSAMENTE un archivo cuyo nombre es el contenido. Verificar el orden al es
 - `reduce -f <inicial>` para fold con acumulador [verificado].
 - `uniq-by` conserva la primera aparición por clave [verificado].
 
-## run-external y flags del external [verificado 0.116.1]
+## run-external and external flags [verified 0.116.1]
 
-`run-external $BIN query X --k 1` NO compila: nu parsea `--k` como flag de
-`run-external` (parse error `unknown_flag`). Los flags del external se pasan con
-spread: `run-external $BIN ...["query", X, "--k", "1"]`.
+`run-external $BIN query X --k 1` does NOT compile: Nu parses `--k` as a flag OF
+`run-external` (parse error `unknown_flag`). External flags go via spread:
+`run-external $BIN ...["query", X, "--k", "1"]`. Same law [verified 0.116.1,
+13/11]: `run-external $nu0117 "--version"` — flag-like args ALWAYS quoted
+(variable or quoted string; the bare form parses as the builtin's own flag).
+
+## A parenthesized pipeline as command head takes no arguments [verified 0.116.1, 13/11]
+
+`($bin | path join nu) --version` is a parse error ("expected operator"): an `(...)`
+as the head cannot take arguments. For a computed binary path:
+`run-external $nu "--version"` (with the flag quoted, see the previous section).
+
+## `nu` is a builtin variable [verified 0.116.1, 13/11]
+
+`let nu = ...` = parse error `name_is_builtin_var` (`$nu` exists). Name it
+`nu0117`, `nu_bin`, etc.
+
+## `get` rest args swallow comparisons [verified 0.117.0, 13/11]
+
+`get 0.auto_kill == true` → "column '==' is missing": `get` (rest args) claims
+`==` and `true` as cell paths. Wrap in parens BEFORE comparing:
+`(job list | where id == $j | get 0.auto_kill) == true`.
 
 ## Exports de scripts con shebang
 

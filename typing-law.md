@@ -21,6 +21,23 @@ por eso existe esta norma y el hook que la hace mecánica (`~/.zcode/hooks/nushe
   `table<n: string, s: filesize>`, `oneof<int, string>`; múltiples firmas IO:
   `def f []: [nothing -> list, range -> list] { [] }` (verificado).
 
+## 0.117: type aliases with the `type` keyword [verified 0.117.0 on 13/11]
+
+- `type Pt = record<x: int, y: int>` — composable (`type Polygon = list<Point>`),
+  valid in params, flags, I/O signatures and `let`/`mut`/`const`. The law updates:
+  **named types for real domains** (`type DeployResult = record<ok: bool, ...>`)
+  instead of repeating the record three times.
+- Module export: `export type T = ...` — a bare `use mod` does NOT import aliases
+  (commands only); import them by name or in a list. Verified: a def whose signature
+  uses a module alias runs fine after `use m` when the alias rides the command.
+- **`type` is a reserved keyword** (0.117): `def type []` = parse error
+  `nu::parser::name_is_keyword`. Rename commands/aliases/externs named `type`;
+  the external is `^type`.
+- **Positional-param trap [verified]**: `def fx [p: Pt]: Pt -> int { $p.x }` compiles,
+  but `value | fx` does NOT fill `p` (positional ≠ input) → parse error
+  `missing_positional` ("Usage: fx <p>"). Pipeline law: `def fx []: Pt -> int { $in.x }`.
+  Alias param + I/O signature together: only if the param will be passed POSITIONALLY.
+
 ## Gotchas
 
 - `try/catch` NO atrapa errores de parseo: si un test de sintaxis falla al parsear,

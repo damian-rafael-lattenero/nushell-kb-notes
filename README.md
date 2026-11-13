@@ -1,8 +1,10 @@
 # Nushell KB — notas curadas (corpus del brain)
 
 Base de conocimiento curada para escribir código Nushell correcto a la primera.
-Versión de referencia: **0.116.x** (estable 0.116.1, nightly 0.116.2-nightly). Los ejemplos
-marcados **[verificado 0.116.1]** se ejecutaron y confirmaron en esta máquina.
+Reference version: **0.117.0** (official mirror current as of 13/11; machine: stable
+0.116.1, nightly 0.116.2-nightly). Examples marked **[verified 0.116.1]** / **[verified
+0.117.0]** ran and were confirmed on this machine (0.117 via the official release binary
+in /tmp, machine untouched).
 
 ## Directiva de uso
 
@@ -43,7 +45,15 @@ El "bash del pasado" (sleep + check + hope) se considera deuda técnica, no idio
 - [functions.md](functions.md) — def, params, flags, closures, módulos, scripts
 - [syntax-gotchas.md](syntax-gotchas.md) — casos borde de sintaxis, quoting, tipos
 - [data-recipes.md](data-recipes.md) — recetas de listas/records/tables
-- [version-diffs.md](version-diffs.md) — qué cambió por versión (0.112 → 0.116)
+- [version-diffs.md](version-diffs.md) — qué cambió por versión (0.112 → 0.117)
+
+## Per-release verification
+
+`scripts/verify-0117.nu` — 21 live drills for 0.117.0 (type aliases, `@structured`,
+`job --auto-kill`, dotenv, breaking changes). For each new release: download the
+official binary into its own /tmp dir, extend/clone the drill script with that
+release's cases and run `nu scripts/verify-N.nu <bin>`. Every PASS → note with the
+`[verified <version>]` tag.
 
 ## Mantenimiento
 

@@ -40,10 +40,19 @@ del main thread al terminar. El main thread bloquea en `job recv` — cero polli
 - `Ctrl+C` en el REPL solo interrumpe el foreground; los jobs siguen. `exit` avisa si hay jobs.
 - `Ctrl+Z` congela un proceso externo en un job "frozen"; `job unfreeze [id]` lo trae de vuelta.
 
-## API completa (0.116, doc oficial)
+## Full API (0.116 → 0.117, official docs + live-verified)
 
-- `job spawn {closure} [--description/-d <string>]` → `int` (id del job)
-- `job list` → tabla `id, type, pids, description` (type: thread | frozen)
+- `job spawn {closure} [--description/-d <string>] [--auto-kill/-k]` → `int` (job id).
+  `--auto-kill` [verified 0.117.0]: marks the job so `exit` may kill it without the
+  warning; `job list` gains the `auto_kill` column (bool).
+- `job list` → table `id, type, pids, description` (+ `auto_kill` since 0.117)
+  (type: thread | frozen). **Trap verified 0.117.0**: a FINISHED job leaves `job list` —
+  to query it while alive, keep it blocked (e.g. on `job recv`) during the check;
+  indexing a list without its row = "Cannot access empty content".
+- **0.117 robustness**: Ctrl+C in the REPL no longer kills background jobs (they stay
+  in `job list`); killing a job while it spawns an external no longer orphans the
+  process; `job spawn` errors reach the caller's try/catch. The exit of `nu -c`/a
+  script STILL terminates jobs (the law is intact).
 - `job send <id> [--tag <int>]` (input por pipeline: `'msg' | job send $id`)
 - `job recv [--tag <int>] [--timeout <duration>]` → bloquea hasta llegar un mensaje;
   FIFO; sin tag acepta cualquiera; **`--timeout 0sec` = solo si ya hay mensaje**
