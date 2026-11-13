@@ -152,6 +152,15 @@ as the head cannot take arguments. For a computed binary path:
 `==` and `true` as cell paths. Wrap in parens BEFORE comparing:
 `(job list | where id == $j | get 0.auto_kill) == true`.
 
+## `path type` returns null, and `null != ""` is TRUE [verified 0.117.0, 13/11]
+
+`'/nonexistent' | path type` is null — NOT "". An existence check written as
+`($p | path type) != ""` is TRUE for every MISSING path (a false-positive
+machine: the old polling `wait-for-path` returned true instantly, always —
+latent, no callers). Correct checks: `== null` for "anything exists",
+`== "file"` / `== "dir"` for a specific type (the deploy's arming wait was
+already immune by using `== "file"`).
+
 ## A bare word in expression position is a COMMAND CALL [verified 0.116.1, 13/11]
 
 `let e: string = /bin/echo` does NOT bind the path string — it RUNS `/bin/echo`

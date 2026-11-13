@@ -51,6 +51,38 @@ tail -f /var/log/app.log | lines | find ERROR | each {|l| notify $l }
 `idx` (subcomandos: init, status, find, search, watch, drop, dirs, files) mantiene un
 índice in-memory; `idx watch` streamea eventos de cambio del índice directo al pipeline.
 
+## THE reactive wait recipe [verified 0.117.0 + nightly .28, 13/11]
+
+Wait for a file/condition without polling (production shape of the deploy's
+arming wait and lib's `wait-for-path`; live-proven 7/7 in fixtures: instant
+true, event at 600ms, deadline-exact false, sibling filtered, mtime/zconn
+conditions, zero orphan jobs):
+
+```nu
+let watcher = (job spawn {
+    watch $dir
+    | each {|ev|
+        if ($ev.path | path basename) == $base {
+            if <the-condition> { 'found' | job send 0 }
+        }
+    }
+    | ignore
+})
+let seen: bool = (try { job recv --timeout $deadline; true } catch { false })
+try { job kill $watcher } catch { }
+```
+
+- **`--glob` matches the RESOLVED absolute path** — on macOS `/tmp` is a
+  symlink and events report `/private/tmp/...`, so a basename glob like
+  `--glob 'hb-*'` filters EVERY event out (measured: zero delivery). Filter
+  by `path basename` inside the `each` instead.
+- The first event may be the watched directory's own Create — the basename
+  filter discards it naturally.
+- `job kill` on an already-finished job raises `job::not_found` — wrap in
+  try/catch.
+- The post-timeout re-check (`$seen or <condition>`) covers the pre-watch
+  race and a condition that lands just past the deadline.
+
 ## Polling vs eventos: cuándo cada uno
 
 - **Evento disponible** (job que termina, archivo que cambia, mensaje) → mailbox/watch.
