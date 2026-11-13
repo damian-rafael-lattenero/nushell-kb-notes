@@ -1,4 +1,4 @@
-#!/usr/bin/env nu
+#!/opt/homebrew/bin/nu
 # update-kb.nu — actualizar el mirror oficial de Nushell y reindexar el brain.
 # Uso: nu update-kb.nu [--skip-index]
 # Patterns usados: complete para externals (exit_code/stdout/stderr), error make
@@ -7,7 +7,7 @@
 const OFFICIAL = "/Users/lattenero/Projects/nushell-kb/official"
 const INDEX_BIN = "/Users/lattenero/Projects/agent-brain/core/build/install/agent-brain/bin/agent-brain"
 
-def main [--skip-index] {
+def main [--skip-index]: nothing -> nothing {
     let before = (git -C $OFFICIAL rev-parse --short HEAD | complete)
     if $before.exit_code != 0 {
         error make {msg: $"no se puede leer HEAD del mirror: ($before.stderr | str trim)"}

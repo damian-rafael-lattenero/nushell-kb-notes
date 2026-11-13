@@ -1,4 +1,4 @@
-#!/usr/bin/env nu
+#!/opt/homebrew/bin/nu
 # verify-0117.nu — live drills for Nushell 0.117.0 features and breaking changes.
 # Usage: nu verify-0117.nu <path-to-nu-binary>
 # Each case runs in its OWN `nu -c` process: a parse error would kill a shared process.
