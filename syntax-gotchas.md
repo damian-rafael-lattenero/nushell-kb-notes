@@ -152,6 +152,13 @@ as the head cannot take arguments. For a computed binary path:
 `==` and `true` as cell paths. Wrap in parens BEFORE comparing:
 `(job list | where id == $j | get 0.auto_kill) == true`.
 
+## `save --append` writes the string AS-IS — no trailing newline [verified 0.117.0, 13/11]
+
+Successive `"line" | save --append f` calls GLUE into one line unless each
+string carries its own `"\n"` (measured: a gitignore pattern ended up
+commented out — appended straight onto the comment's line). Append with
+`$"($line)\n"` or build the whole block and save once.
+
 ## `path type` returns null, and `null != ""` is TRUE [verified 0.117.0, 13/11]
 
 `'/nonexistent' | path type` is null — NOT "". An existence check written as
