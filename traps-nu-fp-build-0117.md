@@ -45,3 +45,23 @@ number at argument position is parsed as a flag. Parenthesize it: `(-90)`.
 `each {|x: string| ...}` is still a parse error ("parameter needs to be
 'any'") — the annotation law only ever applies to `do {|x: string| ...}`
 literals and custom-command closure params, never to builtin call sites.
+
+## Hyphen PARAM names are illegal (second wave, same build)
+
+Command names take hyphens; parameters ARE variables and do not:
+`def f [on-some: closure]` → "expected valid variable name for this
+parameter". camelCase the params (`onSome`); call sites don't change.
+
+## Closures cannot capture `mut` (anti-CE-capture)
+
+A closure body referencing an outer `mut` is a parse error ("capture of
+mutable variable"). To prove a short-circuit/evaluation-order property in
+tests, use an exploding element instead of a probe list: make the element
+that must NOT run do `error make` — the assertion passing IS the proof,
+with zero state.
+
+## Constructor calls inside list literals need parens
+
+`[some 1 none]` is a list of bare words — `some` becomes the STRING "some",
+not a call. Inside any literal, command calls must be wrapped:
+`[(some 1) (none)]`. Symptom far away: `.tag` access on a string.
