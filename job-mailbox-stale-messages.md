@@ -36,3 +36,17 @@ Notes:
   call's fate; only a per-CALL random tag isolates calls from each other
 
 Reference implementation: nushell-fp `mods/async.nu` traverse-jobs.
+
+## Related trap: job threads see no child stdout (measured 0.117.0)
+
+Inside a `job spawn` thread, parent-level capture of an external child
+(`run-external ... | complete` or `^cmd | complete`) returns EMPTY
+stdout/stderr — the job thread's stdout handle is swapped, so the capture
+sees nothing (exit codes DO propagate correctly). Both forms capture fine
+in the main thread; only the job context breaks them.
+
+Fix: the child redirects ITS OWN fds at exec — `sh -c "nu leg.nu > log 2>&1"`
+(fd plumbing, not shell logic) — the log file IS the capture, and only the
+exit code rides the record. Pattern proven in `~/Scripts/zcode-deploy-all.nu`
+(the parallel deploy wave: 4 legs as jobs, per-leg logs, 4s wall vs 11s+
+sequential).
