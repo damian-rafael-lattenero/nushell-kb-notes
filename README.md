@@ -41,6 +41,7 @@ El "bash del pasado" (sleep + check + hope) se considera deuda técnica, no idio
 ## Archivos
 
 - [reactive-jobs.md](reactive-jobs.md) — jobs, mailboxes, patterns de espera sin sleep
+- [job-tty-sigttin.md](job-tty-sigttin.md) — a job's external child keeps the session TTY on stdin: any read/probe = SIGTTIN = frozen "Stopped" leg; redirect `< /dev/null` too [verificado 0.117]
 - [watch-streams.md](watch-streams.md) — eventos de archivos, streams vivos, polling periódico correcto
 - [functions.md](functions.md) — def, params, flags, closures, módulos, scripts
 - [syntax-gotchas.md](syntax-gotchas.md) — casos borde de sintaxis, quoting, tipos
