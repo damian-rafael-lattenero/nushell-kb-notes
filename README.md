@@ -1,8 +1,11 @@
 # Nushell KB — notas curadas (corpus del brain)
 
 Base de conocimiento curada para escribir código Nushell correcto a la primera.
-Reference version: **0.117.0** — mirror current AND machine stable upgraded to 0.117.0
-on 13/11 (brew formula `nushell`, NOT `nu`; `nu-nightly` at `~/.local/bin` is separate).
+Reference version: **0.117.0** — machine stable upgraded to 0.117.0 on 13/11
+(brew formula `nushell`, NOT `nu`; `nu-nightly` at `~/.local/bin` is separate).
+Mirror note: it had drifted behind upstream and was re-pulled on 17/11 (+154 files:
+LSP, config_reference, dataframes split, matrices, std-rfc full split, terminal,
+numbers/paths/binary/sqlite books, blogs 0.114→0.117) and the corpus reindexed.
 Examples marked **[verified 0.116.1]** / **[verified 0.117.0]** ran and were confirmed
 on this machine.
 

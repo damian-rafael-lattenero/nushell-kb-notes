@@ -34,6 +34,10 @@ runs nu-nightly — separate install, untouched by brew). Per-release verificati
   (`ls | math sum size` → record); `where not a and not b` (bare columns after
   and/or); `record where/each/walk/apply`; `generate completions`; `extern --strict`;
   plugin custom types in signatures; parsing 1.33x faster.
+- **`open` parses markdown into structured data** [verified 0.117.0 live 17/11]:
+  `open file.md` returns a `table<element: string, content: string,
+  content_span: record<...>>`; for raw text use `open --raw` (or `read`).
+  Note/README files are no longer plain strings under `open`.
 
 ### Breaking changes (all live-verified)
 
@@ -51,6 +55,9 @@ runs nu-nightly — separate install, untouched by brew). Per-release verificati
 - **`get -i` (--ignore-errors) removed** → unknown_flag; use `--optional/-o`.
 - **`filter` removed** → falls through to EXTERNAL lookup: "Command `filter` not found…
   Did you mean `where`?" (a removed builtin falls through to external, not "not found").
+- **`range` removed → `slice`** [verified 0.117.0 live 17/11]: `lines | range 0..90`
+  fails with "Command `range` not found… Did you mean `slice`?" — same
+  fall-through class as `filter`; use `slice 0..90` or `first N`.
 - `ps` rework with new columns + nulls (`compact` before filtering); `group-by --to-table`
   keeps original key types; `$env.config.keybindings/menus = [...]` REPLACES the
   list (use `++=` or `config default`); deprecations ≤0.112 removed;
@@ -105,8 +112,9 @@ runs nu-nightly — separate install, untouched by brew). Per-release verificati
   mailboxes por tag. Jobs = threads; mueren al salir del proceso; sin `job wait`
   (issue #15198), sin `job dispatch` (#15201, planificado).
 
-## Regla de oro para agents
+## Golden rule for agents
 
-Antes de usar un comando dudoso, verificar con `rag_query` (corpus = docs 0.116.0
-generados oficialmente) o `nu -c '<comando> --help'`. Los docs del corpus llevan
-`version: 0.116.0` en el frontmatter.
+Before using a doubtful command, verify with `rag_query` (corpus = official docs
+mirror re-pulled to upstream main on 17/11 — current to the 0.117.0 blog, +154
+files: LSP, config_reference, dataframes split, matrices, std-rfc full split,
+terminal, numbers/paths/binary/sqlite books) or `nu -c '<comando> --help'`.
