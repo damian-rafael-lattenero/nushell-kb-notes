@@ -254,3 +254,16 @@ def render-node [value: any, pad: string] {
 }
 ```
 
+
+## Literal parentheses inside a `$"..."` interpolation are COMMANDS [verified 0.117.0, 18/11]
+
+A double-quoted interpolated string treats every `(` as a SUBEXPRESSION. Prose
+parentheses therefore become command calls and the parse dies (or the string
+silently loses its parens). Measured three times in one night:
+`$"chunk skip=($skip): ($n) hallazgo(s)"` → `Command 's' not found`;
+`$"sin secretos (tree): ($dir)"` → `Command 'tree' not found`;
+`$"select count(*) from ($table)"` → `Command '*' not found`.
+
+Law: inside `$"..."` write NO literal parens — spell the word (`working tree`,
+`hallazgos`) or concatenate (`"select count(*) from " + $table`). A plain
+non-interpolated `"..."` is fine; only `$"` parses subexpressions.
