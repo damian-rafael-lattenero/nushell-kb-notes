@@ -205,3 +205,36 @@ Tres casos borde confirmados en vivo el 12/11/2026 construyendo un build script 
   (probe: `def f []: nothing -> int { error make {...} }` = parse error
   `output_type_mismatch`). Estructurar la def para que todo camino produzca el valor
   prometido (sentinel + validación en el caller) en vez de confiar en un exit temprano.
+
+## A script in the current directory is not a command [verified 0.117.0, 17/11]
+
+`deploy-daemon.nu` typed bare fails with `Command not found ... refers to a file
+that is not executable`, even when the file is `-rwxr-xr-x` and its shebang
+resolves: Nushell does not search the current directory (`.` is not in PATH) and
+the hint is misleading. Measured on /tmp with an executable `t.nu`: bare `t.nu`
+→ exit 1; `./t.nu` → prints `hi`; `nu t.nu` → prints `hi`.
+
+```nu
+./script.nu       # requires +x and a valid shebang
+nu script.nu      # explicit interpreter, no +x needed
+source script.nu  # runs in the current scope (defs/env leak) — not for deploys
+```
+
+
+## Bare expressions print NOTHING through a `-c` driver — use `print` [verified 0.117.0, 17/11]
+
+ZCode's Bash tool now runs Nu directly (no `nu -c` wrapper). A bare final
+expression produces no captured output there: `"hello"` and
+`(ls dir | length)` print nothing at all, while `print "hello"` arrives.
+The same holds for `nu -c '<bare expression>'` in a script — the value is
+produced but not rendered. Diagnostics from an EXTERNAL binary do arrive
+(`^rg` prints its matches on stdout), so the trap only bites nu-native
+expressions. Law: anything you need to SEE goes through `print` (or
+`| to text | print`), and for a command whose stderr matters use
+`do { ... } | complete` and print the record's fields.
+
+```nu
+"hello"                 # no output through the tool
+(ls /tmp | length)       # no output either
+print (ls /tmp | length) # prints the number
+```
