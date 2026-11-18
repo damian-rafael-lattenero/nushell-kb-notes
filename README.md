@@ -50,6 +50,8 @@ El "bash del pasado" (sleep + check + hope) se considera deuda técnica, no idio
 - [syntax-gotchas.md](syntax-gotchas.md) — casos borde de sintaxis, quoting, tipos
 - [data-recipes.md](data-recipes.md) — recetas de listas/records/tables
 - [version-diffs.md](version-diffs.md) — qué cambió por versión (0.112 → 0.117)
+- [nu-highlight-bat.md](nu-highlight-bat.md) — `nu-highlight` (stdin-only, palette-aware), bat for non-nu languages, `nu -l -c` order trap [verificado 0.117]
+- [ghostty-nushell-integration.md](ghostty-nushell-integration.md) — forcing `shell-integration = nushell` appends `--execute 'use ghostty *'` to every custom command [verified 2026-11-17]
 
 ## Per-release verification
 

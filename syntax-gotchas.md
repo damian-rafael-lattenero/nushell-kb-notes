@@ -238,3 +238,19 @@ expressions. Law: anything you need to SEE goes through `print` (or
 (ls /tmp | length)       # no output either
 print (ls /tmp | length) # prints the number
 ```
+
+## No `str repeat`; `string * n` is unsupported [verified 0.117.0, 18/11]
+
+`"  " | str repeat 3` fails at parse time with `nu::parser::extra_positional`
+(the hint says `str` — there is no repeat subcommand), and `"  " * 3` fails with
+`operator_unsupported_type` (`*` does not work on strings). A recursive renderer
+threads the PAD string down the recursion instead of converting a depth into
+padding:
+
+```nu
+const PAD: string = "  "
+def render-node [value: any, pad: string] {
+    # children receive $pad + $PAD; no repetition operator needed
+}
+```
+
