@@ -14,14 +14,16 @@ run-external $"($venv)/mlx_lm.lora" --train --model $m   # ✗ parse: unknown fl
 ```
 
 The fix is the build.nu probe pattern: the dash-flags ride as LIST VALUES via
-spread, so the parser never sees them as flags:
+spread, so the parser never sees them as flags — and the dash items must be
+QUOTED strings (`--train` bare inside a list literal still breaks the parse;
+`"--train"` is a value):
 
 ```nu
 let cmd: list<string> = [
     $"($venv)/mlx_lm.lora"
-    --train
-    --model $model_path
-    --batch-size 1
+    "--train"
+    "--model" $model_path
+    "--batch-size" "1"
 ]
 run-external $cmd.0 ...($cmd | skip 1) | complete
 ```
