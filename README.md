@@ -53,6 +53,7 @@ El "bash del pasado" (sleep + check + hope) se considera deuda técnica, no idio
 - [nu-highlight-bat.md](nu-highlight-bat.md) — `nu-highlight` (stdin-only, palette-aware), bat for non-nu languages, `nu -l -c` order trap [verificado 0.117]
 - [ghostty-nushell-integration.md](ghostty-nushell-integration.md) — forcing `shell-integration = nushell` appends `--execute 'use ghostty *'` to every custom command [verified 2026-11-17]
 - [fp-first-nushell.md](fp-first-nushell.md) — the gap-check order before writing any command/script (builtin → std-rfc → nushell-fp → minimal new code) + the laws that ride every .nu file
+- [nu-vs-bash-daily.md](nu-vs-bash-daily.md) — four daily problems solved live on the fleet (commit census, http-get records + get-in, scanl running totals, partition one-pass split) with the composition order named per demo [verified 0.117]
 
 ## Per-release verification
 
