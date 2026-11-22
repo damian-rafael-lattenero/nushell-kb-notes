@@ -45,6 +45,13 @@ por eso existe esta norma y el hook que la hace mecánica (`~/.zcode/hooks/nushe
   `type LegKind = "pnpm" | "gradle"` → «extra tokens» error. Until the grammar
   grows it, the kind discipline lives in the data rows (a `kind` column + the
   scheduling policy reading it — the zcode-deploy-all pattern).
+- **Nullable record fields [verified 0.117.0 on 22/11]**: `oneof<string, nothing>`
+  is the nullable field arm that WORKS inside `record<...>` —
+  `type FamilyRule = record<pattern: string, family: oneof<string, nothing>>`
+  accepts both `"logi-family"` and `null`. A bare `null` literal against a
+  plain `string` field FAILS the parse (measured: `let x: R = {a: 'p', b: null}`
+  with `b: string` = exit 1). Also measured: `-> list<RowAlias>` signatures
+  accept table bodies (a table satisfies its row-alias list).
 - **OWNER LAW (22/11): ALWAYS type aliases.** Every non-trivial record/list
   shape in a signature gets a `type` alias — the no-opaque-types law satisfied
   by the language itself. Lived proof: `zcode-deploy-all.nu` ee33399
