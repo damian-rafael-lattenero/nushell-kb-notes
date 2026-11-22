@@ -61,6 +61,13 @@ por eso existe esta norma y el hook que la hace mecánica (`~/.zcode/hooks/nushe
   but `= /tmp` (a path VALUE) is a runtime/parse rejection; `oneof<string, nothing>`
   with a path value fails too. A nullable path binding keeps the plain
   `path` annotation (null rides as `null` unannotated) or the string form.
+- **Row + book aliases compose [verified 0.117.0 on 22/11]**: name the ROW
+  and the LIST separately — `type DetailRule = record<when: closure, render: closure>`
+  then `type DetailRules = list<DetailRule>` (closure-typed fields compose
+  fine). This kills the inline `list<record<when: closure, ...>>` at
+  predicate-table sites: the rule book reads as a domain word, not a shape.
+  Lived proof: health-check + brain-sentinel DetailRules (agent-brain
+  2bc18d7).
 - **OWNER LAW (22/11): ALWAYS type aliases.** Every non-trivial record/list
   shape in a signature gets a `type` alias — the no-opaque-types law satisfied
   by the language itself. Lived proof: `zcode-deploy-all.nu` ee33399
