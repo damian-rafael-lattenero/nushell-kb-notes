@@ -55,6 +55,12 @@ por eso existe esta norma y el hook que la hace mecánica (`~/.zcode/hooks/nushe
   as a field/param type, and a record literal **MISSING the key** does NOT
   satisfy a `oneof<..., nothing>` field — the nullable arm needs the key
   present (explicit `xfail: false` beats an optional key).
+- **Nullable lets cannot carry path [verified 0.117.0 on 22/11]**: the
+  signature-only types degrade in `let` bindings (the known trap) — and the
+  union with `nothing` inherits it: `let k: oneof<path, nothing> = null` parses,
+  but `= /tmp` (a path VALUE) is a runtime/parse rejection; `oneof<string, nothing>`
+  with a path value fails too. A nullable path binding keeps the plain
+  `path` annotation (null rides as `null` unannotated) or the string form.
 - **OWNER LAW (22/11): ALWAYS type aliases.** Every non-trivial record/list
   shape in a signature gets a `type` alias — the no-opaque-types law satisfied
   by the language itself. Lived proof: `zcode-deploy-all.nu` ee33399
