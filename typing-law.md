@@ -68,6 +68,13 @@ por eso existe esta norma y el hook que la hace mecánica (`~/.zcode/hooks/nushe
   predicate-table sites: the rule book reads as a domain word, not a shape.
   Lived proof: health-check + brain-sentinel DetailRules (agent-brain
   2bc18d7).
+- **Nullable-arm rows resist the annotation [verified 0.117.0 on 22/11]**:
+  a dispatch-table literal whose payload field is `null` in some rows and a
+  record in others infers `table<keep: oneof<nothing, Res>, ...>` — an
+  explicit `list<record<keep: Res, ...>>` annotation REJECTS that union
+  (runtime annotation check). Leave such table bindings inference-typed and
+  guard the null arm after (or make the payloads thunks so every row's type
+  matches). Lived: nushell-fp result-join (types.nu).
 - **OWNER LAW (22/11): ALWAYS type aliases.** Every non-trivial record/list
   shape in a signature gets a `type` alias — the no-opaque-types law satisfied
   by the language itself. Lived proof: `zcode-deploy-all.nu` ee33399
