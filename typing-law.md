@@ -51,7 +51,10 @@ por eso existe esta norma y el hook que la hace mecánica (`~/.zcode/hooks/nushe
   accepts both `"logi-family"` and `null`. A bare `null` literal against a
   plain `string` field FAILS the parse (measured: `let x: R = {a: 'p', b: null}`
   with `b: string` = exit 1). Also measured: `-> list<RowAlias>` signatures
-  accept table bodies (a table satisfies its row-alias list).
+  accept table bodies (a table satisfies its row-alias list), `closure` works
+  as a field/param type, and a record literal **MISSING the key** does NOT
+  satisfy a `oneof<..., nothing>` field — the nullable arm needs the key
+  present (explicit `xfail: false` beats an optional key).
 - **OWNER LAW (22/11): ALWAYS type aliases.** Every non-trivial record/list
   shape in a signature gets a `type` alias — the no-opaque-types law satisfied
   by the language itself. Lived proof: `zcode-deploy-all.nu` ee33399
