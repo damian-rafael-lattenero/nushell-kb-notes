@@ -37,6 +37,20 @@ por eso existe esta norma y el hook que la hace mecánica (`~/.zcode/hooks/nushe
   but `value | fx` does NOT fill `p` (positional ≠ input) → parse error
   `missing_positional` ("Usage: fx <p>"). Pipeline law: `def fx []: Pt -> int { $in.x }`.
   Alias param + I/O signature together: only if the param will be passed POSITIONALLY.
+- **`alias` does NOT define types [verified 0.117.0 on 21/11]**:
+  `alias DeployLeg = record<name: string>` parses but every USE fails with the
+  revealing error «a type alias must be defined with `type Name = <type>`» —
+  the parser's own message taught the keyword.
+- **Union type aliases do NOT parse yet [verified 0.117.0 on 21/11]**:
+  `type LegKind = "pnpm" | "gradle"` → «extra tokens» error. Until the grammar
+  grows it, the kind discipline lives in the data rows (a `kind` column + the
+  scheduling policy reading it — the zcode-deploy-all pattern).
+- **OWNER LAW (22/11): ALWAYS type aliases.** Every non-trivial record/list
+  shape in a signature gets a `type` alias — the no-opaque-types law satisfied
+  by the language itself. Lived proof: `zcode-deploy-all.nu` ee33399
+  (DeployLeg/DeployWave/LegVerdict/LegVerdicts), live-validated by the 22/11
+  wave. Mechanical layer: `nushell-typing.nu` gains a MEDIUM warn on deep
+  anonymous `record<...>` (>2 fields) in def signatures.
 
 ## Gotchas
 
