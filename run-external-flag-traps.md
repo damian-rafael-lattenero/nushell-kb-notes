@@ -50,3 +50,23 @@ subexpressions; a subexpression is either ONE pipeline or nothing.
 - A launchd job that runs a nu script parses it AT RUN TIME: `nu-check` +
   a smoke invocation (`--help`-style) before `launchctl bootstrap` — the
   parse error in the log is the only symptom otherwise.
+
+## 3. The spawner's PATH — absolute entry, but friends resolve by PATH [verificado 0.117.0 · 2026-11-22]
+
+A narrow-PATH caller (launchd daemon, launchd one-shot) that spawns a nu
+script by ABSOLUTE interpreter path still breaks on the script's EXTERNALS:
+
+- Homebrew entry points (`ollama`, `colima`, `docker`) are not in launchd's
+  `/usr/bin:/bin:/usr/sbin:/sbin` — bare/caret calls die with
+  "Command not found" (measured: the bot's ram-clean drill died AFTER the
+  island kills; absolute-path consts + `run-external` fixed it).
+- Quoting flags still applies (#1): `run-external $DOCKER ps "--format" "…"`
+  — a literal `--format` dies at parse even through a variable command.
+- Absolute entries are NOT enough when the tool shells out to FRIENDS:
+  `colima list` runs `limactl`, resolved via PATH — the colima leg failed
+  under the narrow PATH even with the absolute entry (measured 23:42). The
+  general fix is at the SPAWNER: pass a launchd-safe PATH env
+  (`/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin`) on the
+  ProcessBuilder — measured green 11 ok · 0 warn · 0 fail right after.
+- System binaries (`ps`, `sysctl`, `lsof`, `launchctl`, `plutil`, `id`,
+  `memory_pressure`, `tail`) all live inside the narrow PATH — never a risk.
