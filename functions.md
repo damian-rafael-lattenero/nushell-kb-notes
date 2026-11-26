@@ -95,5 +95,5 @@ def main [file: string = "out.txt", --verbose] {
 
 ```nu
 let x = if $cond { 1 } else { 2 }
-let y = match $v { 1 => 'uno', 2 => 'dos', _ => 'otro' }  # [verificado 0.116.1]
+let y = match $v { 1 => 'uno', 2 => 'dos', _ => 'otro' }  # [verified 0.116.1]
 ```
