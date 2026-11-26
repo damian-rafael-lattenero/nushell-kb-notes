@@ -67,50 +67,50 @@ runs nu-nightly — separate install, untouched by brew). Per-release verificati
   race is fixed; `job spawn` errors reach the caller's try/catch; stderr fixes in
   `try { ^ext } catch`.
 
-## 0.116.0 / 0.116.1 (sep/oct 2026)
+## 0.116.0 / 0.116.1 (Sep/Oct 2026)
 
-- Familia **`tui`** (nu-tui): `tui label/menu/textbox/table/select/button/progress/log/
-  tree/search/preview/split/box/tab/bind/run/debug` — TUIs desde pipelines; `tui run`
-  corre el event loop en alternate screen y devuelve record `{action, focused, selected,
-  page, values, rows, live}`; hooks (`--on-select`, `tui bind`) reciben el state record.
-- **Debugging con DAP**: `nu --dap` (VS Code, Zed, Neovim): breakpoints condicionales,
-  step, watch, e incluso step-back por timeline grabada.
-- **Rework de custom completions** (BREAKING): completers con inputs nombrados
-  `token/place/buffer`; external completers ven alias expandidos en `$place.command`.
-- `lines --skip-empty` sobre streams; streams ilimitados (`tail -f`) vivos en pipeline;
-  errores de streams surfaced en length/columns/is-empty; `each while` no traga errores.
-- par-each encadenado ya no se deadlockea (pools por etapa).
-- Parseo ~1.4-1.5x más rápido; `hash sha512`; `mkdir --fail-if-exists`;
+- The **`tui`** family (nu-tui): `tui label/menu/textbox/table/select/button/progress/log/
+  tree/search/preview/split/box/tab/bind/run/debug` — TUIs from pipelines; `tui run`
+  runs the event loop in an alternate screen and returns the record `{action, focused, selected,
+  page, values, rows, live}`; hooks (`--on-select`, `tui bind`) receive the state record.
+- **Debugging with DAP**: `nu --dap` (VS Code, Zed, Neovim): conditional breakpoints,
+  step, watch, and even step-back through a recorded timeline.
+- **Rework of custom completions** (BREAKING): completers with named inputs
+  `token/place/buffer`; external completers see aliases expanded in `$place.command`.
+- `lines --skip-empty` over streams; unlimited streams (`tail -f`) live in the pipeline;
+  stream errors surfaced in length/columns/is-empty; `each while` does not swallow errors.
+- Chained par-each no longer deadlocks (pools per stage).
+- Parsing ~1.4-1.5x faster; `hash sha512`; `mkdir --fail-if-exists`;
   `update cells --recursive`; polars date-ranges.
 
-## 0.115.x (ago 2026)
+## 0.115.x (Aug 2026)
 
-- Rework grande de **YAML** (from/to yaml).
-- Variable REPL **`$ans`** (última respuesta).
-- Edición estilo Helix en el REPL.
+- Major rework of **YAML** (from/to yaml).
+- REPL variable **`$ans`** (last answer).
+- Helix-style editing in the REPL.
 
-## 0.114.x (jul 2026)
+## 0.114.x (Jul 2026)
 
-- Comando **`run`** nuevo; parseo POSIX-style de `--` en externals.
-- Type checking más estricto (puede romper código laxo de versiones previas).
+- New **`run`** command; POSIX-style parsing of `--` in externals.
+- Stricter type checking (may break lax code from previous versions).
 
-## 0.113.x (may 2026)
+## 0.113.x (May 2026)
 
-- **`idx`**: índice in-memory (init/status/find/search/watch/drop/dirs/files);
-  `idx watch` streamea eventos de cambio.
-- **`peek`**: inspeccionar un stream sin consumirlo.
+- **`idx`**: in-memory index (init/status/find/search/watch/drop/dirs/files);
+  `idx watch` streams change events.
+- **`peek`**: inspect a stream without consuming it.
 
-## 0.112.x (abr 2026) — renames del sistema de jobs
+## 0.112.x (Apr 2026) — job system renames
 
-- `job tag` → **`job describe`**; `--tag` de `job spawn` → **`--description`**;
-  columna `tag` → `description` en `job list`.
+- `job tag` → **`job describe`**; `--tag` of `job spawn` → **`--description`**;
+  column `tag` → `description` in `job list`.
 - (0.112.1 fix release)
 
-## Semántica estable desde 0.103 (mar 2025)
+## Stable semantics since 0.103 (Mar 2025)
 
-- `job spawn/list/kill` + (Unix) Ctrl+Z → frozen jobs. `job send/recv/flush` con
-  mailboxes por tag. Jobs = threads; mueren al salir del proceso; sin `job wait`
-  (issue #15198), sin `job dispatch` (#15201, planificado).
+- `job spawn/list/kill` + (Unix) Ctrl+Z → frozen jobs. `job send/recv/flush` with
+  per-tag mailboxes. Jobs = threads; they die when the process exits; no `job wait`
+  (issue #15198), no `job dispatch` (#15201, planned).
 
 ## Golden rule for agents
 
