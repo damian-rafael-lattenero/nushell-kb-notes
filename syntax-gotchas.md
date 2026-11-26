@@ -267,3 +267,16 @@ silently loses its parens). Measured three times in one night:
 Law: inside `$"..."` write NO literal parens — spell the word (`working tree`,
 `hallazgos`) or concatenate (`"select count(*) from " + $table`). A plain
 non-interpolated `"..."` is fine; only `$"` parses subexpressions.
+
+## `glob` does NOT expand `~`; the home constant is `$nu.home-dir` [verified 0.116.1, 19/11]
+
+`glob "~/Downloads/**/*.dmg"` returns an EMPTY list silently — no error, just no
+matches (tilde is treated as a literal directory name). `$nu.home-path` does not
+exist either (`column 'home-path' is missing`); the constant is `$nu.home-dir`.
+Working forms: `glob $"($env.HOME)/Downloads/**/*.dmg"` or
+`glob ($nu.home-dir | path join "Downloads" "**" "*.dmg")`.
+
+Same session, app-launch recipe: the builtin `open` READS files, so launching a
+macOS app needs the external `^open "/Volumes/X volume/X.app"`; multi-step
+"mount if needed + open" logic does not fit an `alias` (single command call on
+the right side) — it needs a `def` in config.nu.
