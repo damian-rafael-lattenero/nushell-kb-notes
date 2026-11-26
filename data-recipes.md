@@ -1,6 +1,6 @@
-# Recetas de datos: lists, records, tables
+# Data recipes: lists, records, tables
 
-## Acceso y selección
+## Access and selection
 
 ```nu
 let t = [[name age]; [ana 30] [beto 25] [caro 35]]
@@ -12,10 +12,10 @@ $t.name                     # columna como lista
 $t | first | $'($in.name)'  # record de fila
 ```
 
-`get` con múltiples segmentos navega: `$t | get 0.name`. Cell paths: `$t.0.name`,
-con `?` opcional para no explotar.
+`get` with multiple segments navigates: `$t | get 0.name`. Cell paths: `$t.0.name`,
+with an optional `?` so it does not blow up.
 
-## Filtrar / ordenar / dedupe
+## Filter / sort / dedupe
 
 ```nu
 $t | where age > 26
@@ -27,13 +27,13 @@ $t | sort-by age --reverse
 [[k v]; [a 1] [b 1] [a 2]] | uniq-by k   # queda el primero por clave
 ```
 
-## Transformar
+## Transform
 
 ```nu
 [1 2 3] | each {|x| $x * 2 }            # [2 4 6]
 [1 2 3] | each {|x| if $x == 2 { null } else { $x * 10 } } | compact   # [10 30] skip condicional
-# NO hay continue/break dentro de closures de each: son de loops y dan error
-# de compilación (nu::compile::not_in_a_loop) [verificado 0.116.1]
+# there is NO continue/break inside each closures: they belong to loops and raise an error
+# of compilation (nu::compile::not_in_a_loop) [verified 0.116.1]
 [1 2 3] | reduce {|it, acc| $acc + $it }  # fold: it, acc
 [1 2 3] | reduce -f 0 {|it, acc| $acc + $it }
 1..5 | enumerate                          # [{index, item}]
@@ -45,10 +45,10 @@ $t | upsert age 40                        # inserta o actualiza
 {a: 1} | items {|k, v| $"($k)=($v)" }
 ```
 
-`par-each` = each en paralelo (pool de threads; en 0.116 los pools encadenados ya
-no se deadlockean). Para CPU-bound pesado vale la pena; para IO chico, each.
+`par-each` = each in parallel (thread pool; in 0.116 chained pools no
+longer deadlock). For heavy CPU-bound work it is worth it; for small IO, each.
 
-## Agregar y agrupar
+## Aggregate and group
 
 ```nu
 [1 2 3] | math sum
@@ -58,7 +58,7 @@ ls | length
 [1 2 null] | compact       # saca nulls
 ```
 
-## Strings y formatos
+## Strings and formats
 
 ```nu
 'a,b,c' | split row ','
@@ -72,7 +72,7 @@ ls | length
 open data.json | get items | to csv --noheaders
 ```
 
-## Fechas y duraciones
+## Dates and durations
 
 ```nu
 (now) - 1hr                # datetime
@@ -81,7 +81,7 @@ $'hace (2day ago | format date %Y)'
 (now) > (1day ago)         # true
 ```
 
-## IO común
+## Common IO
 
 ```nu
 open file.json | get x               # parsea por extensión (json/toml/yaml/csv/xml)
@@ -93,7 +93,7 @@ http get https://api.example.com | get data
 echo $nu.home-path
 ```
 
-## glob y filesystem
+## glob and filesystem
 
 ```nu
 glob '**/*.nu'                # lista de paths (lazy-safe)
