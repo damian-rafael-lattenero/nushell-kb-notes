@@ -1,29 +1,29 @@
-# Parseo y stdin: cuatro gotchas verificados construyendo hooks reales
+# Parsing and stdin: four verified gotchas from building real hooks
 
-[verificado 0.116.x] — salieron de escribir `~/.zcode/hooks/{session-brain,nushell-law}.nu`
-(hooks de ZCode que leen un payload JSON por stdin y responden con exit code 0/2).
-Todos verificados en vivo con `nu -c` antes de confiar; `nu-check` NO alcance a detectar 1 y 2.
+[verified 0.116.x] — they came out of writing `~/.zcode/hooks/{session-brain,nushell-law}.nu`
+(ZCode hooks that read a JSON payload from stdin and respond with exit code 0/2).
+All verified live with `nu -c` before trusting them; `nu-check` did NOT manage to detect 1 and 2.
 
-## Reglas duras
+## Hard rules
 
-- **En strings de interpolación `$"..."` los paréntesis son SIEMPRE subexpresiones**:
-  `$"últimas ($K):"` interpola la variable; escribir `(últimas ($K))` intenta LLAMAR al
-  comando `últimas` → `External command failed` en runtime. El parseo es válido, así que
-  `nu-check` pasa. Paréntesis literales: escapar `\(` o reescribir sin ellos.
-- **`or`/`and` no pueden abrir línea**: un booleano al inicio de línea se parsea como
-  comando externo (`Command 'or' not found`). Encadenar en UNA línea, o armar una lista
-  de bools y usar `any {|x| $x }` (además más legible con 4+ condiciones).
-- **Un path con `~` en posición de asignación se parsea como comando externo**:
-  `let f = ~/.zcode/foo` falla (`Command '~/.zcode/foo' not found`). La forma correcta:
-  `let f = ('~/.zcode/foo' | path expand)` — `path expand` expande la tilde del string.
-- **stdin en scripts**: `echo x | nu --stdin script.nu` deja el stdin en `$in` dentro de
-  `main` (verificado). Sin `--stdin`, `$in` es `nothing` en `main` — pero `^cat | from json`
-  adentro del script SÍ lee el stdin del proceso (el payload del hook). Para hooks que
-  reciben JSON por stdin: `nu --stdin` + `$in | from json`; el fallback es `^cat`.
+- **In interpolation strings `$"..."` parentheses are ALWAYS subexpressions**:
+  `$"últimas ($K):"` interpolates the variable; writing `(últimas ($K))` tries to CALL the
+  command `últimas` → `External command failed` at runtime. The parse is valid, so
+  `nu-check` passes. Literal parentheses: escape `\(` or rewrite without them.
+- **`or`/`and` cannot open a line**: a boolean at the start of a line is parsed as an
+  external command (`Command 'or' not found`). Chain on ONE line, or build a list
+  of bools and use `any {|x| $x }` (also more readable with 4+ conditions).
+- **A path with `~` in assignment position is parsed as an external command**:
+  `let f = ~/.zcode/foo` fails (`Command '~/.zcode/foo' not found`). The correct form:
+  `let f = ('~/.zcode/foo' | path expand)` — `path expand` expands the string's tilde.
+- **stdin in scripts**: `echo x | nu --stdin script.nu` leaves stdin in `$in` inside
+  `main` (verified). Without `--stdin`, `$in` is `nothing` in `main` — but `^cat | from json`
+  inside the script DOES read the process's stdin (the hook's payload). For hooks that
+  receive JSON over stdin: `nu --stdin` + `$in | from json`; the fallback is `^cat`.
 
-## Contexto
+## Context
 
-El flujo completo del hook: leer stdin JSON → decidir → exit code; salida de contexto como
+The complete hook flow: read stdin JSON → decide → exit code; context output as
 `{ hookSpecificOutput: { hookEventName: '...', additionalContext: $txt } } | to json -r | print`
-(el esquema es estricto: cualquier clave desconocida descarta el efecto; exit 0 silencioso
-para permitir, exit 2 con el motivo por stderr para denegar).
+(the schema is strict: any unknown key discards the effect; silent exit 0
+to allow, exit 2 with the reason on stderr to deny).
