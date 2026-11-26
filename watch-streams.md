@@ -1,19 +1,19 @@
-# Watch, streams vivos y polling periódico correcto
+# Watch, live streams and correct periodic polling
 
-## watch: eventos de archivos (0.116, doc oficial)
+## watch: file events (0.116, official doc)
 
-Sin closure, `watch` devuelve un **stream de eventos** tabla
-`{operation: string, path: string|null, new_path: string|null}` — modo preferido.
-El modo con closure (`{|| ...}` como último parámetro) está **deprecated**.
+Without a closure, `watch` returns a table **event stream**
+`{operation: string, path: string|null, new_path: string|null}` — the preferred mode.
+The closure mode (`{|| ...}` as the last parameter) is **deprecated**.
 
 Flags: `--debounce/-d <duration>` (default 100ms), `--glob/-g <string>`,
-`--recursive/-r <bool>` (default true, ignorado si path es archivo), `--quiet/-q`, `--verbose/-v`.
+`--recursive/-r <bool>` (default true, ignored if the path is a file), `--quiet/-q`, `--verbose/-v`.
 
 ```nu
-# reaccionar a cambios (stream en pipeline)
+# react to changes (stream in a pipeline)
 watch . --glob=**/*.rs | each { print }
 
-# filtrar, limitar y guardar
+# filter, limit and save
 watch /foo/bar
     | where operation == Create
     | first 5
@@ -21,35 +21,35 @@ watch /foo/bar
     | to text
     | save --append cambios.log
 
-# idiomático oficial: loop sobre el stream
+# official idiom: loop over the stream
 for _ in (watch . --glob=**/*.rs) { cargo test }
 ```
 
-Operations posibles: Create / Remove / Rename / Modify (capitalizadas).
+Possible operations: Create / Remove / Rename / Modify (capitalized).
 
-## "cada N unidades de tiempo" (respuesta oficial)
+## "every N units of time" (official answer)
 
-Para repetición periódica el doc de watch dice explícitamente: loop + sleep.
-Es el único sleep legítimo — tiene condición de salida y es corto:
+For periodic repetition the watch doc says explicitly: loop + sleep.
+It is the only legitimate sleep — it has an exit condition and it is short:
 
 ```nu
 loop { comando; sleep 1sec }
 ```
 
-## Streams vivos (0.116)
+## Live streams (0.116)
 
-Productores ilimitados (`tail -f`, `watch`) fluyen en vivo por el pipeline y entran a
-`tui run`. `lines --skip-empty` funciona sobre streams de string/bytes. Los errores de
-streams aparecen en `length`, `columns`, `is-empty`; `each while` ya no los traga.
+Unlimited producers (`tail -f`, `watch`) stream live through the pipeline and enter
+`tui run`. `lines --skip-empty` works over string/bytes streams. Stream errors
+show up in `length`, `columns`, `is-empty`; `each while` no longer swallows them.
 
 ```nu
 tail -f /var/log/app.log | lines | find ERROR | each {|l| notify $l }
 ```
 
-## idx: índice en memoria con eventos (0.113)
+## idx: in-memory index with events (0.113)
 
-`idx` (subcomandos: init, status, find, search, watch, drop, dirs, files) mantiene un
-índice in-memory; `idx watch` streamea eventos de cambio del índice directo al pipeline.
+`idx` (subcommands: init, status, find, search, watch, drop, dirs, files) keeps an
+in-memory index; `idx watch` streams the index's change events straight into the pipeline.
 
 ## THE reactive wait recipe [verified 0.117.0 + nightly .28, 13/11]
 
@@ -83,11 +83,11 @@ try { job kill $watcher } catch { }
 - The post-timeout re-check (`$seen or <condition>`) covers the pre-watch
   race and a condition that lands just past the deadline.
 
-## Polling vs eventos: cuándo cada uno
+## Polling vs events: when to use each
 
-- **Evento disponible** (job que termina, archivo que cambia, mensaje) → mailbox/watch.
-  NUNCA `while { true } { check; sleep }`.
-- **Polling justificado** (recurso externo sin evento, ej: puerto TCP): loop con sleep
-  corto (≤1s) y timeout con `while` + contador de intentos, o `job spawn` que hace el
-  check una sola vez tras un evento conocido (ej: colima start terminó → chequear puerto).
-- `sleep` de espera ciega larga (`sleep 150`) → prohibido.
+- **Event available** (a job that finishes, a file that changes, a message) → mailbox/watch.
+  NEVER `while { true } { check; sleep }`.
+- **Justified polling** (an external resource with no event, e.g.: TCP port): loop with a short
+  sleep (≤1s) and a timeout with `while` + an attempt counter, or a `job spawn` that does the
+  check only once after a known event (e.g.: colima start finished → check the port).
+- `sleep` for a long blind wait (`sleep 150`) → forbidden.

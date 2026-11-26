@@ -1,14 +1,14 @@
-# Funciones (custom commands), closures y módulos
+# Functions (custom commands), closures and modules
 
-## def básico con tipos, defaults y flags
+## basic def with types, defaults and flags
 
 ```nu
 def greet [
-    name: string = "mundo"      # parámetro posicional con default
-    --loud (-l)                 # flag booleana con short
-    --delay: duration = 0sec    # flag con valor tipado
-    --times: int = 1            # flag con valor
-    ...rest: string             # resto variádico
+    name: string = "mundo"      # positional parameter with a default
+    --loud (-l)                 # boolean flag with a short
+    --delay: duration = 0sec    # flag with a typed value
+    --times: int = 1            # flag with a value
+    ...rest: string             # variadic rest
 ] {
     let msg = $"Hola ($name)"
     if $loud { print ($msg | str upcase) } else { print $msg }
@@ -16,22 +16,22 @@ def greet [
 greet nushell --loud --times 2
 ```
 
-- Los params van entre `[ ]`, el body entre `{ }`. Sin comas entre params.
-- El último posicional puede recibir el input del pipeline si se declara su tipo de
-  entrada: `def doble []: int -> int { $in * 2 }` — `$in` es el input del pipeline.
+- Params go between `[ ]`, the body between `{ }`. No commas between params.
+- The last positional can receive the pipeline input if its input type is
+  declared: `def doble []: int -> int { $in * 2 }` — `$in` is the pipeline input.
 
-## def --env: comando que modifica el entorno del caller
+## def --env: a command that modifies the caller's environment
 
 ```nu
 def --env cdp [target: string] { cd $target; $env.OLD_PWD = $env.PWD }
 ```
 
-Sin `--env`, un comando no puede cambiar `$env`/cwd del llamador (su entorno es una copia).
+Without `--env`, a command cannot change the caller's `$env`/cwd (its environment is a copy).
 
-## def --wrapped y extern: envolver externals sin parseo de flags
+## def --wrapped and extern: wrapping externals without flag parsing
 
-Para wrappers de comandos externos (los flags pasan intactos, sin interpretarlos como
-flags del wrapper):
+For wrappers of external commands (flags pass through intact, without being interpreted as
+flags of the wrapper):
 
 ```nu
 def --wrapped ll [...rest] { ls -la ...$rest }
@@ -40,28 +40,28 @@ extern "git commit" []
 
 ## alias vs def
 
-`alias ll = ls -la` (no acepta params extra; para eso, `def`). Los alias se expanden
-en parse time; los `def` son commands con firma tipada (mejores completions y errors).
+`alias ll = ls -la` (does not accept extra params; for that, `def`). Aliases are expanded
+at parse time; `def`s are commands with a typed signature (better completions and errors).
 
-## Closures: captura por valor al CREARSE [verificado 0.116.1]
+## Closures: capture by value upon CREATION [verified 0.116.1]
 
 ```nu
 let n = 5
 let c = {|v| $n + $v }
 let n = 10
-do $c 1   # => 6 (capturó n=5; el rebind posterior NO afecta)
+do $c 1   # => 6 (it captured n=5; the later rebind does NOT affect it)
 ```
 
-Sintaxis de closure: `{ |x, y| ... }`. Sin params: `{|| ...}`.
-`do $c arg` ejecuta; `do { ... } | complete` captura exit_code/stdout/stderr.
+Closure syntax: `{ |x, y| ... }`. Without params: `{|| ...}`.
+`do $c arg` executes it; `do { ... } | complete` captures exit_code/stdout/stderr.
 
-Una `def` NO captura variables externas (cierra sobre nada); para comportamientos con
-estado del entorno usar params, `--env`, o closures.
+A `def` does NOT capture external variables (it closes over nothing); for behaviors with
+state from the environment, use params, `--env`, or closures.
 
-## Módulos
+## Modules
 
 ```nu
-# módulo mod.nu
+# module mod.nu
 export def main [] { 'default' }
 export def helper [] { 'h' }
 export-env { $env.MY_MOD = true }
@@ -69,14 +69,14 @@ export-env { $env.MY_MOD = true }
 
 ```nu
 use mod.nu            # namespace: mod main, mod helper
-use mod.nu helper     # importar solo helper
-source mod.nu         # inyectar todo al top-level (como si estuviera en el archivo)
-overlay use mod.nu    # overlay activable/desactivable
+use mod.nu helper     # import only helper
+source mod.nu         # inject everything into the top level (as if it were in the file)
+overlay use mod.nu    # overlay that can be activated/deactivated
 ```
 
-`export def main` define el "comando por defecto" del módulo.
+`export def main` defines the module's "default command".
 
-## Scripts y entrypoint
+## Scripts and entrypoint
 
 ```nu
 #!/usr/bin/env nu
@@ -86,14 +86,14 @@ def main [file: string = "out.txt", --verbose] {
 }
 ```
 
-- `nu script.nu datos.txt --verbose` llama `main` con esos args.
-- `nu -c 'comando'` ejecuta un snippet (los jobs pendientes mueren al salir).
-- `const` se evalúa en parse time (usable en `source`, paths de config); `let` en runtime;
-  `mut` mutable (evitar: preferir pipeline puro).
+- `nu script.nu datos.txt --verbose` calls `main` with those args.
+- `nu -c 'comando'` runs a snippet (pending jobs die on exit).
+- `const` is evaluated at parse time (usable in `source`, config paths); `let` at runtime;
+  `mut` is mutable (avoid it: prefer a pure pipeline).
 
-## if / match son EXPRESIONES
+## if / match are EXPRESSIONS
 
 ```nu
 let x = if $cond { 1 } else { 2 }
-let y = match $v { 1 => 'uno', 2 => 'dos', _ => 'otro' }  # [verificado 0.116.1]
+let y = match $v { 1 => 'uno', 2 => 'dos', _ => 'otro' }  # [verified 0.116.1]
 ```

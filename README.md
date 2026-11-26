@@ -1,6 +1,6 @@
-# Nushell KB — notas curadas (corpus del brain)
+# Nushell KB — curated notes (brain corpus)
 
-Base de conocimiento curada para escribir código Nushell correcto a la primera.
+Curated knowledge base for writing correct Nushell code on the first try.
 Reference version: **0.117.0** — machine stable upgraded to 0.117.0 on 13/11
 (brew formula `nushell`, NOT `nu`; `nu-nightly` at `~/.local/bin` is separate).
 Mirror note: it had drifted behind upstream and was re-pulled on 17/11 (+154 files:
@@ -9,48 +9,48 @@ numbers/paths/binary/sqlite books, blogs 0.114→0.117) and the corpus reindexed
 Examples marked **[verified 0.116.1]** / **[verified 0.117.0]** ran and were confirmed
 on this machine.
 
-## Directiva de uso
+## Usage directive
 
-1. Antes de escribir cualquier código `.nu`, consultar `rag_query` del brain con el tema
-   (ej: "nushell job recv timeout", "nushell def flags sintaxis").
-2. Preferir SIEMPRE patrones reactivos (jobs + mailboxes + `watch`) sobre busy-wait.
-   Un `sleep` ciego largo (`sleep 150; check`) es un error de estilo, no una solución.
-3. `job recv --timeout` lanza un ERROR al expirar (no devuelve null): envolver en `try/catch`.
-4. Los jobs son **threads**, no procesos: mueren al salir de `nu -c` o de un script.
-   Nada que deba sobrevivir al proceso va en `job spawn` → LaunchAgent o pestaña Ghostty.
+1. Before writing any `.nu` code, consult the brain's `rag_query` with the topic
+   (e.g.: "nushell job recv timeout", "nushell def flags syntax").
+2. ALWAYS prefer reactive patterns (jobs + mailboxes + `watch`) over busy-wait.
+   A long blind `sleep` (`sleep 150; check`) is a style error, not a solution.
+3. `job recv --timeout` throws an ERROR when it expires (it does not return null): wrap it in `try/catch`.
+4. Jobs are **threads**, not processes: they die when `nu -c` or a script exits.
+   Nothing that must outlive the process goes in `job spawn` → LaunchAgent or a Ghostty tab.
 
-## Buenas prácticas FP-reactivas obligatorias (desde 05/11/2026)
+## Mandatory FP-reactive best practices (since 05/11/2026)
 
-El código shell aplica los mismos principios que el resto del stack (ver la FP-KB del
-brain: `~/Projects/fp-kb/notes`):
+Shell code applies the same principles as the rest of the stack (see the brain's
+FP-KB: `~/Projects/fp-kb/notes`):
 
-- **Pureza**: funciones y pipelines sin efectos ocultos; los efectos (colima, docker,
-  red, filesystem) viven en los bordes del script, señalables.
-- **Errores como valores**: `complete` para externals (nunca ignorar exit codes),
-  `try/catch` para lo recuperable, `error make` para fallas propias. `complete`+
-  decisión explícita reemplaza a la suma ciega de exit codes del bash.
-- **Tipos precisos**: `def` con firma tipada (`duration`, `int`, `path`), records con
-  claves exactas, newtypes donde el dominio lo pide.
-- **Cero busy-waiting, cero deadlocks**: mailboxes `job send/recv`; TODO `job recv`
-  en un script lleva `--timeout` + try/catch (un recv sin timeout bloquea para siempre
-  si el job muere antes de mandar el mensaje).
-- **Retries controlados**: loops con contador de intentos acotado o schedule corto con
-  condición de salida; jamás `while true` sin salida.
-- **Timeout máximo explícito en toda espera**: el script debe poder abortar solo.
-- **Concurrencia estructurada**: cada job tiene dueño claro; tareas huérfanas prohibidas.
+- **Purity**: functions and pipelines with no hidden effects; effects (colima, docker,
+  network, filesystem) live at the edges of the script, easy to point at.
+- **Errors as values**: `complete` for externals (never ignore exit codes),
+  `try/catch` for what is recoverable, `error make` for our own failures. `complete`+
+  an explicit decision replaces bash's blind sum of exit codes.
+- **Precise types**: `def` with a typed signature (`duration`, `int`, `path`), records with
+  exact keys, newtypes where the domain calls for it.
+- **Zero busy-waiting, zero deadlocks**: mailboxes `job send/recv`; EVERY `job recv`
+  in a script carries `--timeout` + try/catch (a recv without a timeout blocks forever
+  if the job dies before sending the message).
+- **Controlled retries**: loops with a bounded attempt counter or a short schedule with
+  an exit condition; never `while true` with no way out.
+- **Explicit maximum timeout on every wait**: the script must be able to abort on its own.
+- **Structured concurrency**: each job has a clear owner; orphan tasks are forbidden.
 
-El "bash del pasado" (sleep + check + hope) se considera deuda técnica, no idiomatismo.
+The "bash of the past" (sleep + check + hope) is considered technical debt, not an idiom.
 
-## Archivos
+## Files
 
-- [reactive-jobs.md](reactive-jobs.md) — jobs, mailboxes, patterns de espera sin sleep
-- [job-tty-sigttin.md](job-tty-sigttin.md) — a job's external child keeps the session TTY on stdin: any read/probe = SIGTTIN = frozen "Stopped" leg; redirect `< /dev/null` too [verificado 0.117]
-- [watch-streams.md](watch-streams.md) — eventos de archivos, streams vivos, polling periódico correcto
-- [functions.md](functions.md) — def, params, flags, closures, módulos, scripts
-- [syntax-gotchas.md](syntax-gotchas.md) — casos borde de sintaxis, quoting, tipos
-- [data-recipes.md](data-recipes.md) — recetas de listas/records/tables
-- [version-diffs.md](version-diffs.md) — qué cambió por versión (0.112 → 0.117)
-- [nu-highlight-bat.md](nu-highlight-bat.md) — `nu-highlight` (stdin-only, palette-aware), bat for non-nu languages, `nu -l -c` order trap [verificado 0.117]
+- [reactive-jobs.md](reactive-jobs.md) — jobs, mailboxes, wait patterns without sleep
+- [job-tty-sigttin.md](job-tty-sigttin.md) — a job's external child keeps the session TTY on stdin: any read/probe = SIGTTIN = frozen "Stopped" leg; redirect `< /dev/null` too [verified 0.117]
+- [watch-streams.md](watch-streams.md) — file events, live streams, correct periodic polling
+- [functions.md](functions.md) — def, params, flags, closures, modules, scripts
+- [syntax-gotchas.md](syntax-gotchas.md) — syntax edge cases, quoting, types
+- [data-recipes.md](data-recipes.md) — recipes for lists/records/tables
+- [version-diffs.md](version-diffs.md) — what changed per version (0.112 → 0.117)
+- [nu-highlight-bat.md](nu-highlight-bat.md) — `nu-highlight` (stdin-only, palette-aware), bat for non-nu languages, `nu -l -c` order trap [verified 0.117]
 - [ghostty-nushell-integration.md](ghostty-nushell-integration.md) — forcing `shell-integration = nushell` appends `--execute 'use ghostty *'` to every custom command [verified 2026-11-17]
 - [fp-first-nushell.md](fp-first-nushell.md) — the gap-check order before writing any command/script (builtin → std-rfc → nushell-fp → minimal new code) + the laws that ride every .nu file
 - [nu-vs-bash-daily.md](nu-vs-bash-daily.md) — four daily problems solved live on the fleet (commit census, http-get records + get-in, scanl running totals, partition one-pass split) with the composition order named per demo [verified 0.117]
@@ -75,8 +75,8 @@ literal. Same law caught the paren-prosa recurrence: prose in parens inside
 test `print $"..."` strings runs as a command — keep prose out of parens in
 fixtures too.
 
-## Mantenimiento
+## Maintenance
 
-Actualizar mirror + reindexar: `nu scripts/update-kb.nu` (o `--skip-index`).
-Caso nuevo verificado → agregar a la nota correspondiente con etiqueta `[verificado <versión>]` y reindexar.
+Update mirror + reindex: `nu scripts/update-kb.nu` (or `--skip-index`).
+New verified case → add it to the corresponding note with the `[verified <version>]` tag and reindex.
 
