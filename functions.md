@@ -61,7 +61,7 @@ state from the environment, use params, `--env`, or closures.
 ## Modules
 
 ```nu
-# módulo mod.nu
+# module mod.nu
 export def main [] { 'default' }
 export def helper [] { 'h' }
 export-env { $env.MY_MOD = true }
