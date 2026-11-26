@@ -78,5 +78,5 @@ fixtures too.
 ## Maintenance
 
 Update mirror + reindex: `nu scripts/update-kb.nu` (or `--skip-index`).
-New verified case → add it to the corresponding note with the `[verificado <versión>]` tag and reindex.
+New verified case → add it to the corresponding note with the `[verified <version>]` tag and reindex.
 
