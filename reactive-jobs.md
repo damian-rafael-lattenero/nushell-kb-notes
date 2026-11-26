@@ -109,7 +109,7 @@ on exit code != 0 unless `complete` + an explicit decision is used).
 ```nu
 'low priority' | job send 0 --tag 2
 'urgent' | job send 0 --tag 1
-job recv --tag 1     # => urgent (deja el resto en el mailbox)
+job recv --tag 1     # => urgent (it leaves the rest in the mailbox)
 job recv --timeout 0sec  # => low priority (FIFO)
 ```
 
