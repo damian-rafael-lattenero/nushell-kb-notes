@@ -1,131 +1,131 @@
-# Sintaxis y casos borde (gotchas)
+# Syntax and edge cases (gotchas)
 
-Los marcados **[verificado 0.116.1]** se confirmaron ejecutando en esta máquina.
+The ones marked **[verified 0.116.1]** were confirmed by running on this machine.
 
-## Quoting y capas de shells
+## Quoting and shell layers
 
-Al invocar `nu -c '...'` desde zsh, el quoting de zsh se aplica primero: un `'` dentro
-del script de nu cierra la cadena de zsh. Para scripts no triviales: escribir a un
-archivo `.nu` y correr `nu file.nu`.
+When invoking `nu -c '...'` from zsh, zsh's quoting applies first: a `'` inside
+the nu script closes the zsh string. For non-trivial scripts: write to a
+`.nu` file and run `nu file.nu`.
 
-- `'...'` — literal, sin escapes.
-- `"..."` — soporta escapes `\n`, `\t`, `\"`, `\$`.
-- **Raw strings**: `r#'...'#` — comillas simples y dobles sin escapar [verificado].
-  Con `#` dentro: `r##'...'##`, etc.
-- Backtick `` ` ``: strings con espacios como término de comando.
+- `'...'` — literal, no escapes.
+- `"..."` — supports escapes `\n`, `\t`, `\"`, `\$`.
+- **Raw strings**: `r#'...'#` — single and double quotes without escaping [verified].
+  With `#` inside: `r##'...'##`, etc.
+- Backtick `` ` ``: strings with spaces as a command term.
 
-## Interpolación de strings
+## String interpolation
 
 ```nu
-$"val: (1 + 2)"        # => val: 3  [verificado 0.116.1]
-$"campo: ($rec.attr)"  # subexpresiones con ( )
-$"($x | into int)"     # pipelines dentro
+$"val: (1 + 2)"        # => val: 3  [verified 0.116.1]
+$"campo: ($rec.attr)"  # subexpressions with ( )
+$"($x | into int)"     # pipelines inside
 ```
 
-## División: `/` es float, `//` es floor [verificado 0.116.1]
+## Division: `/` is float, `//` is floor [verified 0.116.1]
 
 ```nu
 1 / 2    # => 0.5 (float)
 7 // 2   # => 3 (int)
 ```
 
-## null / nothing y cell paths opcionales
+## null / nothing and optional cell paths
 
 ```nu
 {x: {y: 1}} | get x.y       # => 1
 let r = {a: {b: 1}}
-$r.a.c?                      # => null (nothing), sin error  [verificado 0.116.1]
-$r | get a.c?                # idem con get
-$null | is-null              # true — chequear con is-null, no con == null
+$r.a.c?                      # => null (nothing), no error  [verified 0.116.1]
+$r | get a.c?                # same with get
+$null | is-null              # true — check with is-null, not with == null
 ```
 
-Acceder a un campo inexistente SIN `?` es un error en runtime (no devuelve null).
+Accessing a nonexistent field WITHOUT `?` is an error at runtime (it does not return null).
 
-## Closures capturan por valor al crearse [verificado 0.116.1]
+## Closures capture by value upon creation [verified 0.116.1]
 
-Ver functions.md. Consecuencia: los callbacks de `each`/`where` no ven rebinding
-posterior de variables. Para estado compartido entre iteraciones usar `reduce`,
-`mut` externo con cuidado, o reestructurar el pipeline.
+See functions.md. Consequence: the callbacks of `each`/`where` do not see later rebinding
+of variables. For state shared between iterations use `reduce`,
+an external `mut` with care, or restructure the pipeline.
 
 ## Semicolon vs pipeline
 
-- `a; b` — ejecuta a, **descarta su output**, corre b.
-- `a | b` — pasa el output de a a b.
-- Nueva línea = nuevo pipeline. Un pipeline devuelve el output del último comando.
+- `a; b` — runs a, **discards its output**, runs b.
+- `a | b` — passes a's output to b.
+- A new line = a new pipeline. A pipeline returns the output of the last command.
 
 ## Externals vs builtins
 
-- `^cmd` — fuerza el external aunque exista un builtin/alias con ese nombre.
-- `run-external cmd args...` — construcción dinámica del comando.
-- Un external que sale con código != 0 NO rompe el pipeline por sí solo: usar
-  `complete` (`cmd | complete` → `{exit_code, stdout, stderr}`) y decidir.
-- `do { cmd } | complete` captura TODO el output sin ensuciar stdout.
+- `^cmd` — forces the external even if a builtin/alias with that name exists.
+- `run-external cmd args...` — dynamic construction of the command.
+- An external that exits with code != 0 does NOT break the pipeline by itself: use
+  `complete` (`cmd | complete` → `{exit_code, stdout, stderr}`) and decide.
+- `do { cmd } | complete` captures ALL the output without dirtying stdout.
 
-## Errores
+## Errors
 
 ```nu
-try { comando } catch { |err| $err.msg }        # err es record con msg/render
-error make {msg: "algo explotó"}                 # lanza error propio
-error make {msg: "...", label: {text: "...", span: ...}}  # con span para parseo
+try { comando } catch { |err| $err.msg }        # err is a record with msg/render
+error make {msg: "algo explotó"}                 # raises our own error
+error make {msg: "...", label: {text: "...", span: ...}}  # with span for parsing
 ```
 
-## Literales tipados
+## Typed literals
 
 - Durations: `1sec 2min 500ms 1hr 1day 1wk`. Filesize: `10kb 5mb 2gb` (kb = 1000, kib = 1024).
-- Fechas: `2026-01-15`, `now`, `1day ago`; binarios: `0x[1f 2a]`.
-- Ranges: `1..5` (incluye 5), `1..<5` (excluye), `1..` (infinito), `..5`.
-- Spread: `[ ...$lista ]` en literales de lista y `...$args` en llamadas.
-- Lists: `[1 2 3]` (espacio) o `[1, 2, 3]`; records `{a: 1, b: 2}`; tables
-  `[[a b]; [1 2] [3 4]]` (columnas; filas).
-- Claves de record con espacios o símbolos: `{ "mi clave": 1 }`, acceso `$r."mi clave"`.
+- Dates: `2026-01-15`, `now`, `1day ago`; binaries: `0x[1f 2a]`.
+- Ranges: `1..5` (includes 5), `1..<5` (excludes), `1..` (infinite), `..5`.
+- Spread: `[ ...$lista ]` in list literals and `...$args` in calls.
+- Lists: `[1 2 3]` (space) or `[1, 2, 3]`; records `{a: 1, b: 2}`; tables
+  `[[a b]; [1 2] [3 4]]` (columns; rows).
+- Record keys with spaces or symbols: `{ "mi clave": 1 }`, access `$r."mi clave"`.
 
-## PATH y env
+## PATH and env
 
-En macOS `$env.PATH` es una LIST:
+On macOS `$env.PATH` is a LIST:
 
 ```nu
 $env.PATH = ($env.PATH | prepend '/usr/local/bin')
 $env.FOO = 'bar'          # set
 hide-env FOO              # unset
-load-env {A: 1, B: 2}     # set múltiple
+load-env {A: 1, B: 2}     # multiple set
 ```
 
 ## Parse-time vs runtime
 
-- `def`, `export`, `use`, `source`, `const`, `alias` se resuelven en PARSE time:
-  no pueden depender de variables de runtime (`source $path` con `let` falla —
-  usar `const path = ...` o el flag `--dependencies` de view source para inspeccionar).
-- `mut` + `for` puede mutar en el mismo scope; las closures no ven `mut` externo.
+- `def`, `export`, `use`, `source`, `const`, `alias` are resolved at PARSE time:
+  they cannot depend on runtime variables (`source $path` with `let` fails —
+  use `const path = ...` or the `--dependencies` flag of view source to inspect).
+- `mut` + `for` can mutate in the same scope; closures do not see an external `mut`.
 
-## try/catch NO atrapa errores de parseo ni compilación [verificado 0.116.1]
+## try/catch does NOT catch parse or compilation errors [verified 0.116.1]
 
-`try { 1..3 | str join "," } catch {...}` NO atrapa nada: `input_type_mismatch` es
-error de PARSE y mata el script/`nu -c` entero antes de ejecutar. Idem errores de
-compilación (`nu::compile::not_in_a_loop`). try/catch solo cubre errores RUNTIME.
+`try { 1..3 | str join "," } catch {...}` does NOT catch anything: `input_type_mismatch` is a
+PARSE error and kills the whole script/`nu -c` before executing. The same for compilation
+errors (`nu::compile::not_in_a_loop`). try/catch only covers RUNTIME errors.
 
-## continue/break solo en loops [verificado 0.116.1]
+## continue/break only in loops [verified 0.116.1]
 
-Dentro de la closure de `each`/`par-each`, `continue` da error de compilación
-(`nu::compile::not_in_a_loop`). Skip condicional idiomático:
+Inside the closure of `each`/`par-each`, `continue` is a compilation error
+(`nu::compile::not_in_a_loop`). Idiomatic conditional skip:
 `each {|x| if $c { null } else { valor } } | compact`.
 
-## save: contenido por pipeline, path como argumento [verificado 0.116.1]
+## save: content via pipeline, path as argument [verified 0.116.1]
 
-`'contenido' | save out.txt` ✓. Invertir el orden (`out.txt | save 'contenido'`) crea
-SILENCIOSAMENTE un archivo cuyo nombre es el contenido. Verificar el orden al escribir.
+`'contenido' | save out.txt` ✓. Inverting the order (`out.txt | save 'contenido'`) creates
+SILENTLY a file whose name is the content. Verify the order when writing.
 
-## Errores y edge cases verificados
+## Verified errors and edge cases
 
-- `job send` a id inexistente → error "Job 999 not found" [verificado].
-- `str join` requiere lista de strings; sobre un range falla en PARSE time.
-  Idioma correcto: `1..3 | each {|i| $i | into string } | str join ','` [verificado].
-- Claves de record con espacios: `{"mi clave": 7}` y acceso `$r."mi clave"` [verificado].
-- `group-by` devuelve record cuyas claves son STRINGS de los valores [verificado].
-- `split column` genera columnas `column0, column1...` (renombrar luego si hace falta) [verificado].
-- Duraciones se suman: `5sec + 1sec` → `6sec` [verificado].
-- Spread en listas: `[1 2 ...$resto]` [verificado].
-- `reduce -f <inicial>` para fold con acumulador [verificado].
-- `uniq-by` conserva la primera aparición por clave [verificado].
+- `job send` to a nonexistent id → error "Job 999 not found" [verified].
+- `str join` requires a list of strings; on a range it fails at PARSE time.
+  Correct idiom: `1..3 | each {|i| $i | into string } | str join ','` [verified].
+- Record keys with spaces: `{"mi clave": 7}` and access `$r."mi clave"` [verified].
+- `group-by` returns a record whose keys are STRINGS of the values [verified].
+- `split column` generates columns `column0, column1...` (rename afterwards if needed) [verified].
+- Durations add up: `5sec + 1sec` → `6sec` [verified].
+- Spread in lists: `[1 2 ...$resto]` [verified].
+- `reduce -f <inicial>` to fold with an accumulator [verified].
+- `uniq-by` keeps the first occurrence per key [verified].
 
 ## run-external and external flags [verified 0.116.1]
 
@@ -183,28 +183,28 @@ list literals are VALUES, not calls: `let d: list<string> = [/some/dir]` keeps
 the path strings intact. LAW: quote every path bound in `let`/`const`/`mut`;
 bare words are for command calls only.
 
-## Exports de scripts con shebang
+## Exports of scripts with shebang
 
-Un script `.nu` con `def main` ejecuta main con los argv; sin main, ejecuta el archivo
-top-to-bottom. `nu --stdin`, `nu -c`, `nu script.nu` son las tres entradas.
+A `.nu` script with `def main` runs main with the argv; without main, it runs the file
+top-to-bottom. `nu --stdin`, `nu -c`, `nu script.nu` are the three entry points.
 
-## complete vs command-not-found; spread de strings; firmas tipadas con dientes [verificado 0.116.1]
+## complete vs command-not-found; spread of strings; typed signatures with teeth [verified 0.116.1]
 
-Tres casos borde confirmados en vivo el 12/11/2026 construyendo un build script tipado
+Three edge cases confirmed live on 12/11/2026 while building a typed build script
 (`~/Projects/cv/build.nu`):
 
-- `do { ^cmd } | complete` NO captura command-not-found: levanta
-  `nu::shell::external_command`. Para sondear si un binario existe sin morir:
+- `do { ^cmd } | complete` does NOT capture command-not-found: it raises
+  `nu::shell::external_command`. To probe whether a binary exists without dying:
   `try { run-external 'cmd' '--version' | complete } catch {|err| {exit_code: 127, stdout: '', stderr: $err.msg} }`.
-- **Spread de un string = "Not a list"**: `run-external $c.0 ...$c.1` explota cuando
-  `$c.1` es un elemento string (el spread exige una lista real). Idioma correcto:
+- **Spread of a string = "Not a list"**: `run-external $c.0 ...$c.1` blows up when
+  `$c.1` is a string element (the spread requires a real list). Correct idiom:
   `run-external $c.0 ...($c | skip 1)`.
-- **Las firmas tipadas tienen dientes en la cola**: una def `nothing -> int` cuyo
-  último statement es un helper `fail` tipado `nothing -> nothing` no compila
-  (`expected int, but command outputs nothing`), y `error make` TAMPOCO unifica
+- **Typed signatures have teeth at the tail**: a `nothing -> int` def whose
+  last statement is a `fail` helper typed `nothing -> nothing` does not compile
+  (`expected int, but command outputs nothing`), and `error make` does NOT unify either
   (probe: `def f []: nothing -> int { error make {...} }` = parse error
-  `output_type_mismatch`). Estructurar la def para que todo camino produzca el valor
-  prometido (sentinel + validación en el caller) en vez de confiar en un exit temprano.
+  `output_type_mismatch`). Structure the def so that every path produces the promised value
+  (sentinel + validation in the caller) instead of relying on an early exit.
 
 ## A script in the current directory is not a command [verified 0.117.0, 17/11]
 
