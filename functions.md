@@ -4,11 +4,11 @@
 
 ```nu
 def greet [
-    name: string = "mundo"      # parámetro posicional con default
-    --loud (-l)                 # flag booleana con short
-    --delay: duration = 0sec    # flag con valor tipado
-    --times: int = 1            # flag con valor
-    ...rest: string             # resto variádico
+    name: string = "mundo"      # positional parameter with a default
+    --loud (-l)                 # boolean flag with a short
+    --delay: duration = 0sec    # flag with a typed value
+    --times: int = 1            # flag with a value
+    ...rest: string             # variadic rest
 ] {
     let msg = $"Hola ($name)"
     if $loud { print ($msg | str upcase) } else { print $msg }
@@ -49,7 +49,7 @@ at parse time; `def`s are commands with a typed signature (better completions an
 let n = 5
 let c = {|v| $n + $v }
 let n = 10
-do $c 1   # => 6 (capturó n=5; el rebind posterior NO afecta)
+do $c 1   # => 6 (it captured n=5; the later rebind does NOT affect it)
 ```
 
 Closure syntax: `{ |x, y| ... }`. Without params: `{|| ...}`.
@@ -69,9 +69,9 @@ export-env { $env.MY_MOD = true }
 
 ```nu
 use mod.nu            # namespace: mod main, mod helper
-use mod.nu helper     # importar solo helper
-source mod.nu         # inyectar todo al top-level (como si estuviera en el archivo)
-overlay use mod.nu    # overlay activable/desactivable
+use mod.nu helper     # import only helper
+source mod.nu         # inject everything into the top level (as if it were in the file)
+overlay use mod.nu    # overlay that can be activated/deactivated
 ```
 
 `export def main` defines the module's "default command".
