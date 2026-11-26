@@ -1,25 +1,25 @@
-# Tipado estático: LA ley para todo código Nushell
+# Static typing: THE law for all Nushell code
 
-[verificado 0.116.1] — cada forma probada en vivo con `nu -c` el 6/11.
-Ley del owner: **tipado fuerte siempre y en todo lugar** — el parser lo ACEPTA sin tipos,
-por eso existe esta norma y el hook que la hace mecánica (`~/.zcode/hooks/nushell-typing.nu`).
+[verified 0.116.1] — each form tested live with `nu -c` on 6/11.
+Owner's law: **strong typing always and everywhere** — the parser ACCEPTS it without types,
+which is why this rule and the hook that makes it mechanical exist (`~/.zcode/hooks/nushell-typing.nu`).
 
-## Reglas duras
+## Hard rules
 
-- **Todo `def` lleva params tipados + firma de entrada/salida**:
+- **Every `def` carries typed params + an input/output signature**:
   `def f [k: int, --verbose, --out: path]: nothing -> string { ... }`
-  Sin firma IO = rechazado por la ley (el parser lo tolera, la ley no).
-- **`let`/`const`/`mut` anotados** cuando el tipo no es evidente a primera vista:
-  `let x: int = 5` · `const K: int = 7` · `mut y: string = 'a'` (las tres formas, verificadas).
-- **Premio de la firma IO**: se CHEQUEA en parse-time — un body que no produce el tipo
-  declarado muere con `nu::parser::output_type_mismatch` (verificado: `def z []: nothing -> int { }` = exit 1).
-  Anotar la firma convierte `nu-check` en chequeo estático real.
-- **Cierres con param tipado SOLO vía `do {|n: int| ...}`** (verificado). En builtins de
-  filtro (`each`, `where`...) anotar el param es **parse error**: «parameter needs to be
-  'any' instead of 'int'» — la firma del builtin ya declara el tipo del param.
-- Tipos compuestos y uniones: `list<string>`, `record<a: int, b: string>`,
-  `table<n: string, s: filesize>`, `oneof<int, string>`; múltiples firmas IO:
-  `def f []: [nothing -> list, range -> list] { [] }` (verificado).
+  No IO signature = rejected by the law (the parser tolerates it, the law does not).
+- **Annotated `let`/`const`/`mut`** when the type is not evident at first glance:
+  `let x: int = 5` · `const K: int = 7` · `mut y: string = 'a'` (all three forms, verified).
+- **The IO signature's payoff**: it is CHECKED at parse-time — a body that does not produce the
+  declared type dies with `nu::parser::output_type_mismatch` (verified: `def z []: nothing -> int { }` = exit 1).
+  Annotating the signature turns `nu-check` into a real static check.
+- **Closures with a typed param ONLY via `do {|n: int| ...}`** (verified). In filter
+  builtins (`each`, `where`...) annotating the param is a **parse error**: «parameter needs to be
+  'any' instead of 'int'» — the builtin's signature already declares the param's type.
+- Composite types and unions: `list<string>`, `record<a: int, b: string>`,
+  `table<n: string, s: filesize>`, `oneof<int, string>`; multiple IO signatures:
+  `def f []: [nothing -> list, range -> list] { [] }` (verified).
 
 ## 0.117: type aliases with the `type` keyword [verified 0.117.0 on 13/11]
 
@@ -84,41 +84,41 @@ por eso existe esta norma y el hook que la hace mecánica (`~/.zcode/hooks/nushe
 
 ## Gotchas
 
-- `try/catch` NO atrapa errores de parseo: si un test de sintaxis falla al parsear,
-  mata TODO el `nu -c` — probar cada forma en su propio `nu -c` aislado.
-- Tipos solo-de-signatura (`path`, `directory`, `glob`, `cell-path`) anotados en un
-  `let` degradan a `string` ($p | describe → string): úsanlos en params de `def`, no en bindings.
-- Flag sin anotación = bool (presencia); flag tipada no pasada = `null`.
+- `try/catch` does NOT catch parse errors: if a syntax test fails to parse,
+  it kills the WHOLE `nu -c` — test each form in its own isolated `nu -c`.
+- Signature-only types (`path`, `directory`, `glob`, `cell-path`) annotated in a
+  `let` degrade to `string` ($p | describe → string): use them in `def` params, not in bindings.
+- A flag without an annotation = bool (presence); a typed flag that is not passed = `null`.
 
-## El sistema de tipos oficial (barrido web 6/11)
+## The official type system (web sweep 6/11)
 
-Nu es **strongly typed + gradually typed** (lang-guide/types/00_types_overview):
-tipos estrictamente forzados, y el desarrollador elige dónde anotar — esta ley elige: en todos lados.
+Nu is **strongly typed + gradually typed** (lang-guide/types/00_types_overview):
+types strictly enforced, and the developer chooses where to annotate — this law chooses: everywhere.
 
-- **Desde 0.114 (julio 2026) "the type checker got new glasses"**:
-  - `enforce-runtime-annotations` pasó a **opt-out**: las anotaciones de asignación se
-    chequean EN RUNTIME por defecto (opt-out con `nu --experimental-options '[enforce-runtime-annotations=false]'` — PROHIBIDO por ley).
-  - `let x: int = 'hola'` con RHS de tipo conocido = **error de PARSEO** (verificado:
-    «expected int, found string»); con tipo desconocido lo agarra el runtime check.
-  - El chequeo de operadores entiende `oneof` (acepta si ALGÚN tipo del union es válido; el error queda para el runtime).
-  - **El type checking/inferencia DENTRO de un `def` se ve beneficiado por su firma IO**:
-    anotar la firma mejora la inferencia del body (segunda razón para la firma obligatoria).
-- Historia: record type annotations desde 0.80; `let` annotations desde la era 0.108;
-  sistema completo de firmas/compuestos/union en 0.114-0.116.
-- Referencias: lang-guide `type_signatures.md` (canónica), book `custom_commands.html`
+- **Since 0.114 (July 2026) "the type checker got new glasses"**:
+  - `enforce-runtime-annotations` became **opt-out**: assignment annotations are
+    checked AT RUNTIME by default (opt-out with `nu --experimental-options '[enforce-runtime-annotations=false]'` — PROHIBITED by law).
+  - `let x: int = 'hola'` with a known-type RHS = **PARSE error** (verified:
+    «expected int, found string»); with an unknown type the runtime check catches it.
+  - The operator check understands `oneof` (it accepts if SOME type of the union is valid; the error is left for the runtime).
+  - **Type checking/inference INSIDE a `def` benefits from its IO signature**:
+    annotating the signature improves the body's inference (the second reason for the mandatory signature).
+- History: record type annotations since 0.80; `let` annotations since the 0.108 era;
+  the complete signature/composite/union system in 0.114-0.116.
+- References: lang-guide `type_signatures.md` (canonical), book `custom_commands.html`
   (Type checks are a parser feature), blog 0.114 (`type system improvements` + `enforce-runtime-annotations`),
-  issue nushell#11108 (proper type system), repo comunitario `hustcer/nushell-craft`
-  (35 errores comunes + type guards + null safety — candidato a indexar en el brain).
+  issue nushell#11108 (proper type system), community repo `hustcer/nushell-craft`
+  (35 common errors + type guards + null safety — a candidate to index in the brain).
 
-## Enforcement mecánico (esta máquina)
+## Mechanical enforcement (this machine)
 
-`~/.zcode/hooks/nushell-typing.nu` (PreToolUse Edit|Write sobre .nu):
-- DENY: def sin firma IO · param sin `: tipo` · variable declarada con guión (`let x-y`).
-- WARN: let/const/mut sin anotación · prosa entre paréntesis dentro de `$"..."` (gotcha ×4 del 6/11).
-- Los archivos del propio sistema (`~/.zcode/hooks/*.nu`) cumplen la ley: mains con
-  `def main []: nothing -> nothing` y bindings anotados.
+`~/.zcode/hooks/nushell-typing.nu` (PreToolUse Edit|Write on .nu):
+- DENY: def without an IO signature · param without `: tipo` · variable declared with a hyphen (`let x-y`).
+- WARN: let/const/mut without an annotation · prose in parentheses inside `$"..."` (gotcha ×4 of 6/11).
+- The system's own files (`~/.zcode/hooks/*.nu`) obey the law: mains with
+  `def main []: nothing -> nothing` and annotated bindings.
 
-## Referencia
+## Reference
 
-Fuente canónica: `nushell-kb/official/lang-guide/chapters/types/type_signatures.md`
+Canonical source: `nushell-kb/official/lang-guide/chapters/types/type_signatures.md`
 (The infix type operators; Type annotations for flags).
