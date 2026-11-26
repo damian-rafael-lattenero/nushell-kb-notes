@@ -7,8 +7,8 @@ All verified live with `nu -c` before trusting them; `nu-check` did NOT manage t
 ## Hard rules
 
 - **In interpolation strings `$"..."` parentheses are ALWAYS subexpressions**:
-  `$"últimas ($K):"` interpolates the variable; writing `(últimas ($K))` tries to CALL the
-  command `últimas` → `External command failed` at runtime. The parse is valid, so
+  `$"latest ($K):"` interpolates the variable; writing `(latest ($K))` tries to CALL the
+  command `latest` → `External command failed` at runtime. The parse is valid, so
   `nu-check` passes. Literal parentheses: escape `\(` or rewrite without them.
 - **`or`/`and` cannot open a line**: a boolean at the start of a line is parsed as an
   external command (`Command 'or' not found`). Chain on ONE line, or build a list

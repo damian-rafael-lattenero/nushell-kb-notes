@@ -64,8 +64,8 @@ an external `mut` with care, or restructure the pipeline.
 ## Errors
 
 ```nu
-try { comando } catch { |err| $err.msg }        # err is a record with msg/render
-error make {msg: "algo explotó"}                 # raises our own error
+try { command } catch { |err| $err.msg }        # err is a record with msg/render
+error make {msg: "something blew up"}           # raises our own error
 error make {msg: "...", label: {text: "...", span: ...}}  # with span for parsing
 ```
 
@@ -74,10 +74,10 @@ error make {msg: "...", label: {text: "...", span: ...}}  # with span for parsin
 - Durations: `1sec 2min 500ms 1hr 1day 1wk`. Filesize: `10kb 5mb 2gb` (kb = 1000, kib = 1024).
 - Dates: `2026-01-15`, `now`, `1day ago`; binaries: `0x[1f 2a]`.
 - Ranges: `1..5` (includes 5), `1..<5` (excludes), `1..` (infinite), `..5`.
-- Spread: `[ ...$lista ]` in list literals and `...$args` in calls.
+- Spread: `[ ...$list ]` in list literals and `...$args` in calls.
 - Lists: `[1 2 3]` (space) or `[1, 2, 3]`; records `{a: 1, b: 2}`; tables
   `[[a b]; [1 2] [3 4]]` (columns; rows).
-- Record keys with spaces or symbols: `{ "mi clave": 1 }`, access `$r."mi clave"`.
+- Record keys with spaces or symbols: `{ "my key": 1 }`, access `$r."my key"`.
 
 ## PATH and env
 
@@ -107,11 +107,11 @@ errors (`nu::compile::not_in_a_loop`). try/catch only covers RUNTIME errors.
 
 Inside the closure of `each`/`par-each`, `continue` is a compilation error
 (`nu::compile::not_in_a_loop`). Idiomatic conditional skip:
-`each {|x| if $c { null } else { valor } } | compact`.
+`each {|x| if $c { null } else { value } } | compact`.
 
 ## save: content via pipeline, path as argument [verified 0.116.1]
 
-`'contenido' | save out.txt` ✓. Inverting the order (`out.txt | save 'contenido'`) creates
+`'content' | save out.txt` ✓. Inverting the order (`out.txt | save 'content'`) creates
 SILENTLY a file whose name is the content. Verify the order when writing.
 
 ## Verified errors and edge cases
@@ -119,12 +119,12 @@ SILENTLY a file whose name is the content. Verify the order when writing.
 - `job send` to a nonexistent id → error "Job 999 not found" [verified].
 - `str join` requires a list of strings; on a range it fails at PARSE time.
   Correct idiom: `1..3 | each {|i| $i | into string } | str join ','` [verified].
-- Record keys with spaces: `{"mi clave": 7}` and access `$r."mi clave"` [verified].
+- Record keys with spaces: `{"my key": 7}` and access `$r."my key"` [verified].
 - `group-by` returns a record whose keys are STRINGS of the values [verified].
 - `split column` generates columns `column0, column1...` (rename afterwards if needed) [verified].
 - Durations add up: `5sec + 1sec` → `6sec` [verified].
-- Spread in lists: `[1 2 ...$resto]` [verified].
-- `reduce -f <inicial>` to fold with an accumulator [verified].
+- Spread in lists: `[1 2 ...$rest]` [verified].
+- `reduce -f <initial>` to fold with an accumulator [verified].
 - `uniq-by` keeps the first occurrence per key [verified].
 
 ## run-external and external flags [verified 0.116.1]

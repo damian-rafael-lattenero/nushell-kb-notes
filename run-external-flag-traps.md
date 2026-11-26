@@ -1,4 +1,4 @@
-# run-external + interpolation parse traps [verificado 0.117.0 · 2026-11-18]
+# run-external + interpolation parse traps [verified 0.117.0 · 2026-11-18]
 
 Two traps hit back-to-back while writing a launchd training script; both die
 at PARSE time (a launchd run of the script surfaced the first one, `nu-check`
@@ -51,7 +51,7 @@ subexpressions; a subexpression is either ONE pipeline or nothing.
   a smoke invocation (`--help`-style) before `launchctl bootstrap` — the
   parse error in the log is the only symptom otherwise.
 
-## 3. The spawner's PATH — absolute entry, but friends resolve by PATH [verificado 0.117.0 · 2026-11-22]
+## 3. The spawner's PATH — absolute entry, but friends resolve by PATH [verified 0.117.0 · 2026-11-22]
 
 A narrow-PATH caller (launchd daemon, launchd one-shot) that spawns a nu
 script by ABSOLUTE interpreter path still breaks on the script's EXTERNALS:

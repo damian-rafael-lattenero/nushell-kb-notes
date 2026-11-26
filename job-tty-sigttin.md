@@ -1,6 +1,6 @@
 # Jobs + the TTY: the SIGTTIN freeze (background leg frozen "Stopped")
 
-[verificado 0.117 — 15/11/2026, measured live on the deploy wave]
+[verified 0.117 — 15/11/2026, measured live on the deploy wave]
 
 ## The trap
 

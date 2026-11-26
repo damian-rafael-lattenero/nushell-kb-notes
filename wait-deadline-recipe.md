@@ -25,7 +25,7 @@ def query-brain [q: string]: nothing -> record<exit_code: int, stdout: string, s
 ## Why each piece
 
 - **The child blocks on the external** (not busy-wait) and mails the `complete`
-  record back — the reactive default per reactive-jobs.md's LA LEY DE ESPERA.
+  record back — the reactive default per reactive-jobs.md's THE WAITING LAW.
 - **`--tag` isolates the mailbox**: after a `job kill`, the dying child's own
   try/catch can still package a message and send it ([job-mailbox-stale-messages.md](
   job-mailbox-stale-messages.md)) — an untagged `job recv` in the same process

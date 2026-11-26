@@ -1,4 +1,4 @@
-# par-each errors escape try/catch across module boundaries [verificado 0.117.0]
+# par-each errors escape try/catch across module boundaries [verified 0.117.0]
 
 An `error make` raised INSIDE `par-each` rides the ListStream, and when the
 `par-each` and the caller's `try/catch` live in DIFFERENT files (caller

@@ -1,4 +1,4 @@
-# Paren-wrapped `let` law [verificado 0.116.1]
+# Paren-wrapped `let` law [verified 0.116.1]
 
 **The rule.** In Nushell, `let` is a statement, not an expression. Wrapping it
 in parentheses — `(let x = ...)` — is always a parse error ("variable not

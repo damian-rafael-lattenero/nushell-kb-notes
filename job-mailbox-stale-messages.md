@@ -1,4 +1,4 @@
-# job kill races the dying catch-send: stale mailbox messages [verificado 0.117.0]
+# job kill races the dying catch-send: stale mailbox messages [verified 0.117.0]
 
 `job kill` interrupts the job's current operation; the interrupt RAISES
 inside the job, and the job's own `try/catch` can still package it and

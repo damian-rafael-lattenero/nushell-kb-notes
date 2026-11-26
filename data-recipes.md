@@ -76,7 +76,7 @@ open data.json | get items | to csv --noheaders
 
 ```nu
 (now) - 1hr                # datetime
-$'hace (2day ago | format date %Y)'
+$'(2day ago | format date %Y)'   # a relative date rendered as its year
 5sec + 1sec                # 6sec (durations add up)
 (now) > (1day ago)         # true
 ```
@@ -87,8 +87,8 @@ $'hace (2day ago | format date %Y)'
 open file.json | get x               # parses by extension (json/toml/yaml/csv/xml)
 open --raw file.txt | lines          # raw text by lines
 open --raw bin.dat | into binary
-'contenido' | save out.txt           # save creates/undoes (without --raw it overwrites)
-'linea' | save --append log.txt
+'content' | save out.txt             # save creates/undoes (without --raw it overwrites)
+'line' | save --append log.txt
 http get https://api.example.com | get data
 echo $nu.home-path
 ```

@@ -1,4 +1,4 @@
-# Nushell traps — 24/11 (the ~/Scripts test campaign) [verificado 0.117.0]
+# Nushell traps — 24/11 (the ~/Scripts test campaign) [verified 0.117.0]
 
 Measured while adding the test suite to `~/Scripts` (the nushell-fp shape:
 `test.nu` gate + `lib/<script>.nu` pure cores + `tests/test_*.nu`). Every

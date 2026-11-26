@@ -19,7 +19,7 @@ of the main thread when it finishes. The main thread blocks in `job recv` — ze
    }
    let msg = try { job recv --timeout 3min } catch {
      job kill $id
-     error make {msg: '3 min sin terminar es señal de fallo'}
+     error make {msg: '3 min without finishing is the failure signal'}
    }
    ```
 
@@ -57,7 +57,7 @@ of the main thread when it finishes. The main thread blocks in `job recv` — ze
 - `job recv [--tag <int>] [--timeout <duration>]` → blocks until a message arrives;
   FIFO; without a tag it accepts any; **`--timeout 0sec` = only if a message is already there**
 - `job flush [--tag <int>]` — discards messages without reading them
-- `job describe <id> <texto>` — changes the description
+- `job describe <id> <text>` — changes the description
 - `job kill <id>` — interrupts the thread and kills the child processes
 
 ## Pattern 1: waiting for a job to finish (replacement for the blind sleep)
@@ -97,7 +97,7 @@ def wait-stack []: nothing -> record {
 }
 
 let st = wait-stack
-if $st.pg { print "5432 abierto ✓" } else { error make {msg: $"stack caído: ($st.err)"} }
+if $st.pg { print "5432 open ✓" } else { error make {msg: $"stack down: ($st.err)"} }
 ```
 
 `complete` turns an external into a record `{exit_code, stdout, stderr}` — it is the

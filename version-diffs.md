@@ -117,4 +117,4 @@ runs nu-nightly — separate install, untouched by brew). Per-release verificati
 Before using a doubtful command, verify with `rag_query` (corpus = official docs
 mirror re-pulled to upstream main on 17/11 — current to the 0.117.0 blog, +154
 files: LSP, config_reference, dataframes split, matrices, std-rfc full split,
-terminal, numbers/paths/binary/sqlite books) or `nu -c '<comando> --help'`.
+terminal, numbers/paths/binary/sqlite books) or `nu -c '<command> --help'`.

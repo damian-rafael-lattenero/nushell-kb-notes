@@ -33,7 +33,7 @@ For periodic repetition the watch doc says explicitly: loop + sleep.
 It is the only legitimate sleep — it has an exit condition and it is short:
 
 ```nu
-loop { comando; sleep 1sec }
+loop { command; sleep 1sec }
 ```
 
 ## Live streams (0.116)

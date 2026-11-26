@@ -81,13 +81,13 @@ overlay use mod.nu    # overlay that can be activated/deactivated
 ```nu
 #!/usr/bin/env nu
 def main [file: string = "out.txt", --verbose] {
-    if $verbose { print $"escribiendo ($file)" }
-    'contenido' | save $file
+    if $verbose { print $"writing ($file)" }
+    'content' | save $file
 }
 ```
 
-- `nu script.nu datos.txt --verbose` calls `main` with those args.
-- `nu -c 'comando'` runs a snippet (pending jobs die on exit).
+- `nu script.nu data.txt --verbose` calls `main` with those args.
+- `nu -c 'command'` runs a snippet (pending jobs die on exit).
 - `const` is evaluated at parse time (usable in `source`, config paths); `let` at runtime;
   `mut` is mutable (avoid it: prefer a pure pipeline).
 
@@ -95,5 +95,5 @@ def main [file: string = "out.txt", --verbose] {
 
 ```nu
 let x = if $cond { 1 } else { 2 }
-let y = match $v { 1 => 'uno', 2 => 'dos', _ => 'otro' }  # [verified 0.116.1]
+let y = match $v { 1 => 'one', 2 => 'two', _ => 'other' }  # [verified 0.116.1]
 ```

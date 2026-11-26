@@ -1,6 +1,6 @@
 # Traps found building nu-fp on 0.117.0
 
-All verified in vivo while building `~/Projects/nu-fp` (2026-11-14). Tag: [verificado 0.117.0]
+All verified in vivo while building `~/Projects/nu-fp` (2026-11-14). Tag: [verified 0.117.0]
 
 ## std assert import form
 
