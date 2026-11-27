@@ -90,6 +90,47 @@ Sources: verified live on 0.117.0 for this row (reduce --fold, update
 non-mutation); `fp-kb/notes/okasaki-persistence-in-one-paragraph.md`; the
 nushell-fp mods themselves, which carry no `mut` in their cores.
 
+## `maybe-either` — B07 (U14)
+
+**Equivalent.** Nushell's absence IS `null` — the Option exists at the value
+level, and the optional reads (`get -o`, `default`, `?` cell paths) are the
+binds. The violation is the EMPTY STRING standing where `null` belongs: `''`
+is a VALUE (a title that is empty), `null` is the ABSENCE (no title at all),
+and `is-empty` conflates them — `'' | is-empty` and `null | is-empty` both
+answer true, so a sentinel of `''` erases the question the type could ask.
+
+```nu
+# The law: absence stays null; '' means an empty VALUE, on purpose.
+def pick [row: record]: nothing -> any {
+    $row | get -o title | default null   # stays null when missing — never ''
+}
+def speak [title: any]: nothing -> string {
+    match ($title | describe) {
+        'nothing' => 'untitled',            # the absence, asked by type
+        _ => $"($title)"                    # the value, empty or not
+    }
+}
+```
+
+**Difference.** Haskell's `Maybe` forces the ask (exhaustive construction);
+nushell's null is silent — nothing forces a consumer to distinguish `null`
+from `''`, so the discipline is: absence is null, values are values, and the
+shape check (`describe`) is the only honest way to ask which one you hold.
+
+**Trap.** `is-empty` answers true for BOTH `''` and `null` — a guard on it
+cannot tell a deliberately empty title from a missing one. And the elvis
+equivalent, `default ''`, is the sentinel factory: default to `null` (or not
+at all) at the value level; render '' only at the display edge.
+
+**Gap.** No compiler anywhere asks the question for you; the Opt tagged
+record (nushell-fp types.nu) carries absence through generic pipelines when
+the value itself could legitimately be null.
+
+Sources: verified live on 0.117.0 for this row (describe on nothing answers
+'nothing'; get -o + default null); `nushell-fp/mods/types.nu` (the Opt
+carrier); the Kotlin census of 27/11 that kept this concept out of the gate
+(7 id-anchored sites, 3 true offenders — the tree decides, not a regex).
+
 ## `total-functions` — B21 (U12)
 
 **Equivalent.** Totality in nushell is discipline over three named shapes:
