@@ -444,3 +444,122 @@ fleet's census tests over every constructor.
 Sources: `nushell-kb/notes/traps-scripts-test-campaign-2026-11-24.md` (from
 json on garbage, the silent-return trap), traps #20 (`math sum` raises on
 empty, verified 0.117.0), `nushell-fp` census tests.
+
+## `foldable-traversable` — B15 (U18, rung 16)
+
+**Equivalent.** The traversal is the walk-with-a-verdict: every element runs
+a fallible step, and the answer is all-or-nothing — `parse-all` over the
+rows (rung 14's shape generalized). The collapse side is `reduce`/`math sum`
+(B09's row).
+
+```nu
+# The traverse: every row parsed or NOTHING lands — the shape walked,
+# the verdict carried.
+$rows | each {|r| parse-tag $r.wire } | traverse-option
+```
+
+**Difference.** Haskell splits Foldable (collapse) from Traversable
+(walk-with-effect); nushell walks with `each` and collapses with `reduce` —
+the two roles on one grammar, told apart by what the step answers.
+
+**Trap.** The walk that writes: an `each` whose closure saves a file is a
+fold pretending to be a traversal — effects at the edges, the walk stays
+pure.
+
+**Gap.** No Traverse abstraction; the pattern is by convention per shape.
+
+## `laziness` — B16 (U18, rung 17)
+
+**Equivalent.** Nushell is strict — and the ISLAND is the closure: a thunk
+built but not called until `do` touches it (the defer law's whole design),
+`nushell-fp/mods/lazy.nu` carries the deferred-value pattern.
+
+```nu
+# The island: the expensive value is a promise until do touches it.
+let verdict = {|rows| $rows | reduce --fold 0 {|r, acc| $acc + $r.n } }
+let total = (do $verdict $rows)   # NOW it runs
+```
+
+**Difference.** Haskell defers EVERYTHING by default; nushell defers only
+what you wrap in a closure — the promise is explicit, and so is the moment
+it turns into a value.
+
+**Trap.** The forgotten do: a thunk never called is a guard never run (the
+U8 silent-skip bug's cousin) — the closure that must run needs its `do` at
+the edge that owns the effect.
+
+**Gap.** No pervasive laziness; `lazy.nu` is the one sanctioned island.
+
+## `newtype` — B17 (U18, rung 18)
+
+**Equivalent.** Nothing compiles-time distinct exists — the nearest is the
+TAGGED RECORD as the discipline: `{tag: 'turn-id', value: ...}` makes the
+kind visible at the value level, with wrap/unwrap functions as the only
+doors.
+
+```nu
+def turn-id [v: string]: nothing -> record { {tag: 'turn-id', value: $v} }
+def turn-id? [r: record]: nothing -> any { if ($r.tag == 'turn-id') { $r.value } else { null } }
+```
+
+**Difference.** Haskell's newtype is a distinct TYPE, compiler-checked;
+nushell's tagged record is the same record shape as everything else — the
+distinction is a convention the wrap functions enforce, and describe cannot
+prove the kind.
+
+**Trap.** The untagged escape: building the record by hand skips the
+constructor's door — same trap as the un-tagged record (B06's row), one
+level up.
+
+**Gap.** REAL: no zero-cost distinctness; the compile-time protection is the
+one thing the language cannot give, and the census tests police it.
+
+## `higher-kinded-types` — B18 (U18, rung 19)
+
+**Equivalent.** No generics beyond `list<T>`/`record` — abstracting over a
+SHAPE (list vs Opt vs Res) is impossible; the instance-as-record pattern
+plays the role: an operator table per shape, passed explicitly.
+
+```nu
+# The "map for Opt", as an instance record (per-shape, by hand):
+let opt_functor = { map: {|fa, f| option-map $fa $f } }
+```
+
+**Difference.** Haskell abstracts `f` once (`Functor f`); nushell writes the
+operators per shape — the abstraction ceiling is the language's whole type
+system.
+
+**Trap.** The stringly-typed shape dispatch: passing 'list'/'opt' as a
+STRING parameter and branching on it — the shape belongs in the operators'
+names, never in a parameter.
+
+**Gap.** REAL and total; the fleet's answer is concrete operators per shape,
+law-tested.
+
+## `parametricity` — B19 (U18, rung 20)
+
+**Equivalent.** The weakest form anywhere: a `closure` parameter type says
+NOTHING about what it does — nushell has no parametric promises, only
+SIGNATURE honesty: the parameter types state what enters, the output type
+states what leaves, and the space between can do anything.
+
+```nu
+# The honest pick: the signature promises blindness the body keeps.
+def pick [flag: bool, a: any, b: any]: nothing -> any { if $flag { $a } else { $b } }
+# The moment the body inspects $a's shape, the any-typed signature lied.
+```
+
+**Difference.** Haskell's parametricity is a theorem the compiler proves;
+nushell's `any` is an open door — the discipline is signature honesty
+(concrete types over `any` wherever the shape is known), kept by the typing
+hook and review.
+
+**Trap.** The `any` habit: typing everything `any` to dodge the type checker
+— the no-opaque-types law's exact opposite; the parameter type is the
+documentation AND the promise.
+
+**Gap.** TOTAL: no free theorems here; the tests are the only theorems.
+
+Sources: kap's `traverseSettled` (the isolation law), `fp-kb/notes/defer-law-nu.md`
+(the thunk discipline), Wadler's *Theorems for free!* (parametricity),
+`nushell-fp/mods/lazy.nu` (the sanctioned laziness island).
