@@ -49,3 +49,39 @@ compiles and returns nothing. The mitigation is the fleet's census tests
 
 Sources: `~/Projects/nushell-fp/mods/types.nu` (the Opt/Res tagged records,
 laws test-pinned, verified live on 0.117.0 per its own header).
+
+## `total-functions` — B21 (U12)
+
+**Equivalent.** Totality in nushell is discipline over three named shapes:
+total READERS (`get -o` + `default` — never a bare `get` on a column that may
+be missing), total DISPATCH (a `match` whose arms cover every tag — the
+compiler cannot prove it, the census tests do), and total EDGES (`complete`
+for every external, `try/catch` for what is recoverable — an exit code is
+never ignored). A partial read is the nushell `!!`.
+
+```nu
+# The total reader: any answer lands somewhere (the fleet's stoppedCountOf shape).
+# `from json` on garbage returns the STRING itself (it does not error), and
+# `describe` answers with the DETAILED shape, so the check is a prefix match.
+def read-count [answer: string]: nothing -> int {
+    let parsed: any = (try { $answer | from json } catch { null })
+    if not (($parsed | describe) | str starts-with 'record') { return 0 }
+    $parsed | get -o stopped | default [] | length
+}
+```
+
+**Difference.** Haskell's compiler flags partial patterns; nushell has no
+static phase at all — a missing match arm returns nothing SILENTLY (the
+silence is the bug), and only the tests prove the dispatch covers every tag.
+
+**Trap.** `math sum` on empty input RAISES, it does not return null (measured
+27/11, KB traps #20): a pipeline that assumes non-empty is the nushell force
+unwrap. Guard with `is-empty` before any fold — and remember `from json` on
+garbage does NOT error either (it returns the string; the traps note has it).
+
+**Gap.** No exhaustiveness proof exists at any phase; the mitigation is the
+fleet's census tests over every constructor.
+
+Sources: `nushell-kb/notes/traps-scripts-test-campaign-2026-11-24.md` (from
+json on garbage, the silent-return trap), traps #20 (`math sum` raises on
+empty, verified 0.117.0), `nushell-fp` census tests.
