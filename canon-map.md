@@ -171,6 +171,129 @@ raise); `nushell-kb/notes/nu-traps-2026-11-26.md` trap #13 (gh's ANSI paint
 through pipes — the same edge family); the Kotlin census of 27/11 (0
 laundering sites — the audit's fixes held).
 
+## `pure-function` — B01 (U16, rung 6)
+
+**Equivalent.** A pure command is a closure that touches nothing but its
+arguments and returns a value — no `$env` writes, no file reads, no `mut`
+outside its own scope. The nushell-fp cores ARE this: every mod's `def` reads
+its input, answers its output, and the effects live in the scripts that call
+them.
+
+```nu
+# Pure: the answer depends on the input alone.
+def initials [name: string]: nothing -> string {
+    $name | split row ' ' | each {|w| ($w | str substring 0..1 | str uppercase) } | str join ''
+}
+```
+
+**Difference.** Haskell's type system refuses a lie; nushell's signatures
+annotate types but not effects — the discipline is structural (a pure core
+inside mods, effects at script edges, the house layout since the hub move).
+
+**Trap.** The ambient read: `$env.PWD` or a global inside a def makes the
+answer depend on where it ran — pass the path as a parameter instead.
+
+**Gap.** No effect marker in the signature; the census tests and the mod
+layout carry it.
+
+## `first-class-functions` — B03 (U16, rung 7)
+
+**Equivalent.** Closures are first-class: stored in records, passed to
+`each`/`where`/`reduce`, returned from defs. The dispatch-table pattern IS
+first-class functions — rows whose payload fields are closures, picked and
+called by the winner (the fleet's priority tables).
+
+```nu
+let steps = [{name: trim, f: {|s| $s | str trim}}, {name: upcase, f: {|s| $s | str upcase}}]
+$steps | reduce --fold '  hi ' {|step, acc| ($step.f)($acc) }
+```
+
+**Difference.** Haskell's functions are opaque machine values; nushell's
+closures capture their ENVIRONMENT by value at creation — a closure built in
+a loop sees the loop's value, not the variable (measured: the mut-accumulator
+refuses exactly for this reason).
+
+**Trap.** The table-payload eager evaluation (the defer law, fp-kb): a
+dispatch table's payload fields evaluate at CONSTRUCTION — a payload closure
+is a thunk, built but not called until selected; a bare expression in a row
+runs even if the row never wins.
+
+**Gap.** No function type syntax beyond `closure`; the signature says
+`closure` and that is the whole type.
+
+## `currying` — B04 (U16, rung 8)
+
+**Equivalent.** No currying: a def takes a parameter list. Partial
+application is a hand-written single-parameter closure over the rest:
+
+```nu
+def rate [currency: string]: nothing -> closure {
+    {|cents| $"($cents) minor of ($currency)" }
+}
+let rate_eur = (rate 'EUR')
+do $rate_eur 100
+```
+
+**Difference.** Haskell curries by default; nushell's `def` is a tuple —
+partial application is a closure you write on purpose (and `do` calls it).
+
+**Trap.** The closure over a `mut`: the captured value freezes at creation —
+the partial application that should track a changing slot silently keeps the
+old value.
+
+**Gap.** No sugar; single-parameter closures are the idiom.
+
+## `composition` — B05 (U16, rung 9)
+
+**Equivalent.** The pipeline IS the composition operator — nushell's whole
+grammar composes left-to-right, and the fleet's cores are pipeline-shaped
+(parse → where → reduce) rather than nested calls.
+
+```nu
+$rows | where recent | each {|r| $r.name } | first 3
+```
+
+**Difference.** Haskell composes with `.` (backwards, point-free); nushell
+composes with `|` (forwards, each stage a visible step) — the same graph with
+the arrow drawn the other way.
+
+**Trap.** The inside-out read of `f (g x)`: nushell's parens are
+subexpressions, so `(g x) | f` and `g x | f` differ only in grouping — the
+pipeline form stays the idiom, and the interpolation-paren trap (a prose
+paren inside `$"..."` is a command call) is composition's sharpest edge.
+
+**Gap.** None: the pipeline is native composition.
+
+## `pattern-matching` — B08 (U16, rung 10)
+
+**Equivalent.** `match` on a value with literal arms — over a tagged
+record's `tag` (B06's dispatch) or over `describe`'s shape (B07's probe).
+Nushell's match binds no patterns: arms are literals, so structural
+questions go through destructuring or shape checks first.
+
+```nu
+match $r.tag {
+    'ok' => $"value: ($r.value)",
+    'err' => $"refused: ($r.error)",
+}
+```
+
+**Difference.** Haskell's `case` deconstructs (`Just (x:xs)`) and the
+compiler proves coverage; nushell's `match` compares against literal values,
+and a missing arm answers NOTHING (the silence is the bug — the census tests
+are the only coverage proof).
+
+**Trap.** The catch-all habit: `_ =>` in every match is the else-branch of
+B06's Kotlin law in reverse — it silences the next tag you add. Arms stay
+explicit; the census test fails loudly instead.
+
+**Gap.** No structural patterns, no exhaustiveness proof — the discipline is
+the uniform-shape law plus the census.
+
+Sources: verified live on 0.117.0 across the rung examples; the nushell-fp
+mods (the pure cores), the priority-table pattern (fp-kb's defer law for the
+eager-payload trap).
+
 ## `total-functions` — B21 (U12)
 
 **Equivalent.** Totality in nushell is discipline over three named shapes:
