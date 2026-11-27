@@ -294,6 +294,121 @@ Sources: verified live on 0.117.0 across the rung examples; the nushell-fp
 mods (the pure cores), the priority-table pattern (fp-kb's defer law for the
 eager-payload trap).
 
+## `recursion-folds` — B09 (U17, rung 11)
+
+**Equivalent.** `reduce` is the fold — left-to-right, the accumulator carried
+by the pipeline; `math sum`/`math max` are the folds whose combining step has
+a name. Recursion survives where the shape is a tree (a JSON path walk), not
+a list.
+
+```nu
+# The left fold: order matters — the accumulator flows down the list.
+[1 2 3] | reduce --fold 1 {|x, acc| $acc * $x }   # 6: the product
+```
+
+**Difference.** Haskell's `foldr` can stop early on infinite lists; nushell's
+`reduce` consumes the whole list — no laziness, the list is a value.
+
+**Trap.** The empty list: `reduce` without `--fold` raises on empty input
+(the math-sum trap, B21's row); the `--fold` identity makes totality.
+
+**Gap.** No right fold — reverse first when the order truly matters.
+
+## `type-classes` — B10 (U17, rung 12)
+
+**Equivalent.** No typeclasses: the nearest shape is the INSTANCE AS RECORD —
+a record of closures playing the interface, passed explicitly (the
+dispatch-table pattern, rung 7's law).
+
+```nu
+# The codec "instance": methods as closure fields, the record passed by hand.
+let row_codec = {
+    encode: {|row| $row | to json -r },
+    decode: {|s| $s | from json },
+}
+```
+
+**Difference.** Haskell's instances are global and coherent; nushell's
+"instances" are values — two codec records for one shape can disagree, so the
+law test travels WITH the record.
+
+**Trap.** The fake instance: a record with the right field NAMES and wrong
+behavior — the shape check (describe) cannot catch it; only the law test can.
+
+**Gap.** No constrained generics at all — a `closure` parameter type is the
+whole contract.
+
+## `functor` — B11 (U17, rung 13)
+
+**Equivalent.** `option-map` in `nushell-fp/mods/types.nu` — the
+structure-preserving map over the Opt tagged record, with the functor laws
+TEST-PINNED in that module (identity, composition — the module header says
+so, mirroring kap's LAWS.md).
+
+```nu
+# The hand-rolled functor over a list of rows (map preserves the shape):
+$variants | each {|v| $v | update status 'done' }   # same length, new rows
+```
+
+**Difference.** Haskell's `fmap` is one function for every functor (the class
+abstraction); nushell maps per shape — `each` for lists, `option-map` for
+Opt — the abstraction is by convention and by law tests, not by one
+signature.
+
+**Trap.** The shape-changing map: `each` that filters inside (returning
+nothing for some elements) breaks the functor laws — map answers the SAME
+shape or it is not map.
+
+**Gap.** No polymorphic `map` across shapes; each carries its own.
+
+## `applicative` — B12 (U17, rung 14)
+
+**Equivalent.** `option-ap` and `traverse-option` in types.nu — the
+INDEPENDENT combination, all-or-nothing over Options. The module's own
+ruling: VALIDATED is applicative-only BY DESIGN — error accumulation is not a
+monad (mirroring kap).
+
+```nu
+# The traverse: every row parsed or NOTHING lands (all-or-nothing).
+$rows | each {|r| parse-tag $r.wire } | traverse-option
+```
+
+**Difference.** Haskell's applicative generalizes over every functor with a
+lifted apply; nushell's applicative lives in the types.nu operators over Opt
+— per shape again.
+
+**Trap.** Reaching for `option-bind` when the pieces are independent: the
+bind short-circuits and hides later errors — `traverse-option` collects
+them all-or-nothing, which is the honest answer for a form.
+
+**Gap.** No error-ACCUMULATING validated (the fleet's nushell shape is
+all-or-nothing Option; accumulation stays in Kotlin's kap).
+
+## `monad` — B13 (U17, rung 15)
+
+**Equivalent.** `option-bind` and `fold-result` in types.nu — the dependent
+chain: the next shape decided by the previous value. The laws are
+test-pinned in the same module (left/right identity, associativity —
+mirroring kap's LAWS.md).
+
+```nu
+# The dependent chain: each step's tag decides whether the next runs.
+load-user $sid | option-bind {|u| load-profile $u.id } | option-bind {|p| render $p }
+```
+
+**Difference.** Haskell's do-notation flattens the ladder; nushell's chain is
+the ladder — and the same direct-style law applies: extract named steps
+instead of nesting binds.
+
+**Trap.** The bind-for-everything habit (B12's trap from the other side):
+dependent and independent shapes need different operators, and the wrong one
+hides errors or loses accumulation.
+
+**Gap.** No do-notation; the chains are read by their lines.
+
+Sources: `~/Projects/kap/LAWS.md` (the executable laws), `nushell-fp/mods/types.nu`
+(the twin implementations, law tests in-file), `fp-kb/notes/kap-abstractions.md`.
+
 ## `total-functions` — B21 (U12)
 
 **Equivalent.** Totality in nushell is discipline over three named shapes:
