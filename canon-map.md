@@ -131,6 +131,46 @@ Sources: verified live on 0.117.0 for this row (describe on nothing answers
 carrier); the Kotlin census of 27/11 that kept this concept out of the gate
 (7 id-anchored sites, 3 true offenders — the tree decides, not a regex).
 
+## `io-effects-edge` — B20 (U15): errors as values at the edge
+
+**Equivalent.** Nushell's edge discipline is two shapes: every EXTERNAL run
+answered by a `complete` record (`{stdout, stderr, exit_code}` — the exit
+code is a VALUE the script decides on, never ignored), and every recoverable
+failure a `try/catch` whose `catch` carries the error record. Both are
+errors-as-values — nushell has no throw channel of its own to launder, so
+the discipline is: the edge answers a record, the core folds records.
+
+```nu
+# The completed edge: the exit code is a value, the decision is yours.
+def probe [cmd: string]: nothing -> record {
+    let res = (do { ^nu -c $cmd } | complete)
+    if ($res.exit_code == 0) { {tag: 'ok', value: $res.stdout, error: null} } else {
+        {tag: 'err', value: null, error: ($res.stderr | str substring 0..160)}
+    }
+}
+```
+
+**Difference.** Kotlin's danger is a HIDDEN channel (cancellation wearing an
+exception's clothes); nushell's is an IGNORED channel — an external's exit
+code thrown away, stderr swallowed. `complete` makes the channel explicit;
+the trap is the pipeline that lets a failed external's zero rows flow on as
+if nothing happened.
+
+**Trap.** `complete` captures nonzero exits but NOT command-not-found raises
+(the KB's own trap list): the missing binary is a different channel — wrap
+the `complete` itself in try/catch when the binary may not exist. And `do {
+^... } | complete` needs the braces: `complete` works only on external
+commands, never bare pipelines.
+
+**Gap.** No cancellation channel exists (jobs die with the script) — the
+one-channel problem Kotlin fights is absent here; the discipline is purely
+"answer the record".
+
+Sources: verified live on 0.117.0 (complete records, the missing-binary
+raise); `nushell-kb/notes/nu-traps-2026-11-26.md` trap #13 (gh's ANSI paint
+through pipes — the same edge family); the Kotlin census of 27/11 (0
+laundering sites — the audit's fixes held).
+
 ## `total-functions` — B21 (U12)
 
 **Equivalent.** Totality in nushell is discipline over three named shapes:
