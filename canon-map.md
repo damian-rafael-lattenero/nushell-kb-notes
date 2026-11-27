@@ -50,6 +50,46 @@ compiles and returns nothing. The mitigation is the fleet's census tests
 Sources: `~/Projects/nushell-fp/mods/types.nu` (the Opt/Res tagged records,
 laws test-pinned, verified live on 0.117.0 per its own header).
 
+## `immutable-data` — B02 (U13)
+
+**Equivalent.** Nushell's rebindable slot is `mut` — and the language itself
+pushes you off it: a closure captures the VALUE, not your binding, so the
+classic accumulator dies (`mut total = 0; [1 2 3] | each {|x| $total += $x}`
+does not accumulate). The pipeline IS the immutability: `reduce` carries the
+intermediate values, `math sum` folds the numbers, and every update produces
+a new record via `merge`/`update` while the old one stays valid.
+
+```nu
+# The accumulator WITHOUT a slot: reduce carries the intermediates.
+def totalize [rows: table<n: int>]: nothing -> int {
+    $rows | reduce --fold 0 {|row, acc| $acc + $row.n }
+}
+
+# The update WITHOUT a slot: the old record stays valid.
+let cfg = {host: 'a', port: 1}
+let opened = ($cfg | update port 2)
+# $cfg is still {host: 'a', port: 1} — nothing mutated.
+```
+
+**Difference.** Haskell has no rebinding; nushell has `mut` but the closures
+refuse to share it, so the practical immutability is pipeline-shaped: the
+data flows, nothing in the middle writes back. Where a real slot is needed
+(launchd loops, watchdogs), the house law sends it to the EDGES — a script's
+top level, never inside a pipeline or a mod's core.
+
+**Trap.** The closure trap above: three lines of `mut` + `each` that silently
+produce nothing — the beginner's bug and the reason `reduce` exists. And the
+edge trap: `mut` at a script's top level that survives into helper calls is
+the nushell version of the Kotlin var-in-main.
+
+**Gap.** No deep immutability: `update` on a nested structure rebuilds the
+path you touch; the cost result (immutability is cheap for everyday shapes)
+holds here too per the Okasaki note.
+
+Sources: verified live on 0.117.0 for this row (reduce --fold, update
+non-mutation); `fp-kb/notes/okasaki-persistence-in-one-paragraph.md`; the
+nushell-fp mods themselves, which carry no `mut` in their cores.
+
 ## `total-functions` — B21 (U12)
 
 **Equivalent.** Totality in nushell is discipline over three named shapes:
