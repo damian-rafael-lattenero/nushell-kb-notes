@@ -563,3 +563,179 @@ documentation AND the promise.
 Sources: kap's `traverseSettled` (the isolation law), `fp-kb/notes/defer-law-nu.md`
 (the thunk discipline), Wadler's *Theorems for free!* (parametricity),
 `nushell-fp/mods/lazy.nu` (the sanctioned laziness island).
+
+## `semigroup-monoid` — B14 (U19, rung 21)
+
+**Equivalent.** Nushell has no typeclasses either, so the monoid is the
+classic dictionary: a RECORD of operations — `{empty, combine}` — and the
+ready-made ones live in `nushell-fp/mods/algebra.nu` (verified live):
+
+```nu
+use nushell-fp/mods/algebra.nu
+let sumM = (algebra monoid-sum)
+[1 2 3 4 5] | algebra fold-map {|x| $x} $sumM      # 15
+[] | algebra mconcat $sumM                          # 0 — the empty is the identity
+```
+
+identity and associativity both verified (`mconcat []` is `0`;
+`(1⊕2)⊕3 == 1⊕(2⊕3)`). The laws are pinned in algebra.nu's tests,
+mirroring kap's LAWS.md.
+
+**Difference.** Haskell gives the classes plus Sum/Product newtypes;
+nushell's numbers carry one combine, so duality needs records — and
+`reduce` without `--fold` has NO identity, the half-monoid that raises on
+empty (the completed-edge trap of rung 16).
+
+**Trap.** The name says append, the operation is any associative combine
+with an honest identity — and the nushell-specific version: `math sum`
+raises on an EMPTY list (no identity), while the monoid's fold answers the
+empty with `empty`, not an error.
+
+**Gap.** No Sum/Product dual monoids; the laws run as tests, nothing more.
+
+Sources: the Canon (`semigroup-monoid`), `nushell-fp/mods/algebra.nu` (the
+dictionary encoding, verified 0.117.0), the Canon note's foldMap
+equation, LYAH § Monoids.
+
+## `laws-as-properties` — B22 (U19, rung 22)
+
+**Equivalent.** A law is a Bool-valued function over GENERATED cases —
+and nushell-fp already ships the harness: `prop.nu`'s `for-all` (seeded
+generators — nushell's `random` is NOT seedable — shrink-lite, tagged
+verdicts):
+
+```nu
+use nushell-fp/mods/prop.nu
+prop for-all {|seed| prop gen-int $seed --min 0 --max 500 } {|x|
+    (do $sumM.combine $sumM.empty $x) == $x
+} --runs 100 --seed 19
+# tag: ok · runs: 100 · seed: 19
+```
+
+Verified live: the monoid identity holds over 100 generated cases
+(`tag: ok`), and the evil instance is caught by the property, not the
+parser: `evil-fmap [1]` is `[1,1]`, not `[1]`.
+
+**Difference.** QuickCheck generates FROM the types and shrinks; the
+nushell form generates from explicit seeded generators (replay on
+failure) and shrink-lite (empty, halves, tail).
+
+**Trap.** The hand-picked law: a law tested only on chosen values has not
+been tested; and comparing functions — laws between functions run
+POINTWISE at generated arguments.
+
+**Gap.** No type-driven generation: the generator is the input space,
+written by hand.
+
+Sources: the Canon (`laws-as-properties`), `nushell-fp/mods/prop.nu` (the
+harness, verified 0.117.0), `fp-kb/notes/pbt-metamorphic-recipe.md`.
+
+## `free-monad-tagless-final` — B23 (U19, rung 23)
+
+**Equivalent.** The program as a VALUE: nushell's honest encoding is the
+list of instruction records — no interpreter has touched it — and the
+meaning arrives as a fold; two interpreters, one script:
+
+```nu
+let script = [{msg: hi}, {msg: bye}]
+def log-interp [p: list<any>]: nothing -> list<string> { $p | each {|i| $i.msg } }
+def loud-interp [p: list<any>]: nothing -> string {
+    $p | each {|i| $"[($i.msg | str uppercase)]" } | str join ''
+}
+```
+
+Verified live: `log-interp` → `hi,bye`, `loud-interp` → `[HI][BYE]` —
+nothing ran until an interpreter walked the value. The tagless-final form
+is the dictionary again: an interface-record whose instances are the
+interpreters (algebra.nu's monoid record is exactly that shape).
+
+**Difference.** Haskell has `Free f` with three monad laws and
+`iter :: (f a -> a) -> Free f a -> a`; nushell has no continuation-
+carrying tree — the program is a flat (or nested) list of records, and
+the interpreter is `each`/`reduce` over it.
+
+**Trap.** The instruction records that RUN while being BUILT: a closure
+field executed at construction time makes the script eager — the program
+stops being a value; keep the payload inert (strings, ids, numbers) and
+let the interpreter do the work.
+
+**Gap.** TOTAL: no Free machinery; the description-as-value discipline is
+hand-kept.
+
+Sources: the Canon (`free-monad-tagless-final`), wiwinwlh § Free Monads
+and § Finally Tagless, `nushell-fp/mods/algebra.nu` (the dictionary as the
+tagless shape).
+
+## `streaming-backpressure` — B24 (U19, rung 24)
+
+**Equivalent.** No named-strategy channels here — the nushell discipline
+is the REACTIVE LAW: bounded everything, deadline mandatory. The two
+sanctioned shapes (both verified live):
+
+```nu
+use nushell-fp/mods/wait.nu
+use nushell-fp/mods/async.nu
+wait wait-until 1sec {|| probe } --interval 100ms   # the deadline is MANDATORY
+[{|| 1} {|| 2} {|| 3}] | async traverse-jobs --timeout 5sec   # bounded fan-out, timeout = the failure signal
+```
+
+Verified live: `wait-until` answered true inside the budget;
+`traverse-jobs` over three closures returned `[1,2,3]` in structure order,
+out-of-order arrival restored by index, timeout kills every spawned job.
+
+**Difference.** pipes/conduit await/yield; Kotlin's Flow speaks
+buffer-overflow enums; kap-stream names the strategy as a VALUE at every
+stage — nushell has NO named-strategy channel: the bounded job + the
+mandatory deadline IS the whole discipline (the reactive law), and jobs
+are threads that die with the nu process.
+
+**Trap.** The blind `sleep` as fake backpressure: it bounds nothing — the
+deadline names the budget, the probe closure answers readiness, and
+`job recv --timeout` raising on expiry is the honest failure signal (a
+try/catch, never a poll loop).
+
+**Trap 2.** (the honest gap) A slow consumer cannot throttle a producer
+in nushell the way a Backpressure.Suspend stage does: mailboxes are
+unbounded — the discipline compensates with bounded fan-out
+(`traverse-jobs`), budgets, and completion counting, not by dropping.
+
+**Gap.** No named-strategy channels; no await/yield composition — the
+drop-semantics laws (DropOldest/DropLatest) have NO nushell home.
+
+Sources: the Canon (`streaming-backpressure`), `nushell-fp/mods/wait.nu`
+(the deadline law), `nushell-fp/mods/async.nu` (bounded fan-out, verified
+0.117.0), `fp-kb/notes/concurrency-reactive.md` (rule 2), kap LAWS.md
+§ KapStream laws (the contrast).
+
+## `denotational-design` — B25 (U19, rung 25)
+
+**Equivalent.** The method in nushell: the denotation sentence first, the
+equations next, the implementation last — and the Canon's own foldMap
+equation verified as the homomorphism check:
+
+```nu
+let a = ([1 2 3] | algebra fold-map {|x| $x + 1} $sumM)
+let b = ([1 2 3] | each {|x| $x + 1} | algebra mconcat $sumM)
+# a == b — foldMap g = mconcat . map g, both routes one answer
+```
+
+Verified live: both routes give 9. The fleet's nushell denotations are
+the typed signatures (the typing law) + the tagged shapes (types.nu's
+ok/err): the meaning of `Res` is stated BEFORE any handler touches it,
+and a failing equation redesigns the denotation, never patches the code.
+
+**Difference.** Haskell's denotations yield free theorems; nushell's are
+stated contracts kept by the tests (algebra.nu's pinned laws) and the
+[verified <version>] tags — evidence, not machine-checked semantics.
+
+**Trap.** Implementing first, naming the meaning after: the nushell
+version is the untyped helper that grew — the fix is the sentence (the
+header ADR line), the equations (the tests), THEN the def.
+
+**Gap.** No denotation checker; the method lives as the design-guard hook
+and these rows.
+
+Sources: the Canon (`denotational-design`),
+`fp-kb/notes/denotational-ladder.md` (the method),
+`nushell-fp/mods/algebra.nu` (the equation verified), the typing law
+(`nushell-kb/notes/typing-law.md`).
