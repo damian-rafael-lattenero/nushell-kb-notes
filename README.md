@@ -54,6 +54,7 @@ The "bash of the past" (sleep + check + hope) is considered technical debt, not 
 - [ghostty-nushell-integration.md](ghostty-nushell-integration.md) — forcing `shell-integration = nushell` appends `--execute 'use ghostty *'` to every custom command [verified 2026-11-17]
 - [fp-first-nushell.md](fp-first-nushell.md) — the gap-check order before writing any command/script (builtin → std-rfc → nushell-fp → minimal new code) + the laws that ride every .nu file
 - [nu-vs-bash-daily.md](nu-vs-bash-daily.md) — four daily problems solved live on the fleet (commit census, http-get records + get-in, scanl running totals, partition one-pass split) with the composition order named per demo [verified 0.117]
+- [bash-tool-laws.md](bash-tool-laws.md) — the ZCode Bash tool's two mechanics (a failing command ends the call; only the last value shows), the bash-habit translations measured against the parser, and the traps that fail silently — the ONE home; AGENTS.md points here [verified 0.117.0]
 - [launchd-nu-one-shot.md](launchd-nu-one-shot.md) — the scheduled one-shot: plist keys that matter (ProgramArguments via nu, StartCalendarInterval, WorkingDirectory for cwd-relative artifacts, minimal env), the launchctl bootstrap/print/kickstart trio ("not running" is correct), the script's reactive laws [verified 0.117.0 — the corpus doctor's plist drill 21/11]
 
 ## Per-release verification
