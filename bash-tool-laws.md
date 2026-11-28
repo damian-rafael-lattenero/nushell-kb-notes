@@ -4,6 +4,9 @@ What the ZCode Bash tool does with a command, measured live on nushell 0.117.0
 (27/11/2026) while rewriting the owner's AGENTS.md. Each item cost at least one
 dead call that day. This note is the ONE home of these facts — AGENTS.md points
 here and does not repeat them (the owner's rule: one source of truth).
+**Enforced since 27/11:** `nushell-law.nu` (PreToolUse Bash) denies every
+section-2 habit and the silent traps at the moment of the command, its message
+naming the nu form; proven by `tests/scripts/denial-ledger.nu`.
 
 ## 1. Two mechanics of the tool [verified 0.117.0]
 
