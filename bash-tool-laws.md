@@ -71,9 +71,20 @@ Worse than a parse error: the command runs and answers the wrong thing.
   split on the delimiter and take the odd parts, or fold. A throwaway checker
   built on `parse --regex` counted 26 citations on a file that holds 44.
 
+## 4. The static oracle: `nu -n --ide-check <N> file.nu` [verified 0.117.0]
+
+One pass returns EVERY diagnostic as JSON Lines — a plain `nu file.nu` run reports only the first parse error before exiting. Measured 28/11: 12 ms per check, 36 ms for the full write-time round trip on the fleet's biggest file (31 KB); parse-only (a file whose execution would leave a marker file left none — it never runs the code); exit 0 even with errors, so the JSON is the verdict, never the exit code; the count caps the diagnostics (cap 2 → 2 exactly). The bare form `--ide-check <path>` fails loud (`Invalid value for --ide-check`) — a forgotten count never checks nothing silently.
+
+What it sees statically: undefined variables (top level and inside defs), extra positional arguments, operator type mismatches ("Types 'string' and 'int' are not compatible for the '+' operator"), unknown flags on builtins, missing modules, unclosed delimiters, incomplete expressions. What it cannot see: parse-legal unknown externals, pipeline input-type mismatches, runtime errors (missing files, failed externals).
+
+The cousin's trap: `nu-check --debug file` RAISES the parse error into the caller — it killed a test call mid-battery; bare `nu-check` is boolean-only, first-error semantics (the shared gate's engine).
+
+**Enforced since 28/11:** `oracle-compile.nu` runs it on every `.nu` write (the `nu` leg, no cooldown — at 12 ms every write is judged, and a cooldown would skip the re-check after a fix-edit); the located-errors parser lives once in `~/Scripts/lib/run-nu.nu` (`locate-diags`, `ide-errors`); `scripts/run-nu.nu` lists every parse error on gate failure. Proven by `tests/lib/run-nu.nu` and `tests/scripts/oracle-compile.nu`.
+
 ## Sources
 
 - Measured live, 27/11/2026, nushell 0.117.0, ZCode Bash tool (`nu -l -c`).
+- Measured live, 28/11/2026 (the ide-check probes): three probes, a 153-script fleet audit with zero findings, and the leg prototype on real payloads.
 - The proof as a fleet verb: `fleet agents-check` (`~/Scripts/scripts/agents-check.nu`).
 - Related notes: [paren-let-law.md](paren-let-law.md) (the `(let …)` parse error),
   [syntax-gotchas.md](syntax-gotchas.md), [nu-vs-bash-daily.md](nu-vs-bash-daily.md).
