@@ -3,7 +3,7 @@
 One section per Canon concept, added rung by rung (`plan-denotational-engine`
 U11–U25, the measured violation order). Each row carries: the Nushell
 equivalent, an example that runs, the DIFFERENCE from Haskell, and the TRAP or
-«gap». Everything cites the owner's `nushell-fp` (~/Projects/nushell-fp), which
+«gap». Everything cites the owner's `nushell-fp` (~/Scripts/nushell-fp), which
 is the executable reference for this map.
 
 ## `sum-product-types` — B06 (U11)
@@ -47,7 +47,7 @@ an `err` constructor, never a raw record.
 compiles and returns nothing. The mitigation is the fleet's census tests
 (dispatch helpers in `nushell-fp` are tested against every constructor).
 
-Sources: `~/Projects/nushell-fp/mods/types.nu` (the Opt/Res tagged records,
+Sources: `~/Scripts/nushell-fp/mods/types.nu` (the Opt/Res tagged records,
 laws test-pinned, verified live on 0.117.0 per its own header).
 
 ## `immutable-data` — B02 (U13)

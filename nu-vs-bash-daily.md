@@ -25,7 +25,7 @@ text shaped, quoting on paths with spaces, no table.
 ONE level; for deep paths with a default, nushell-fp `json.nu get-in`:
 
 ```nu
-use ~/Projects/nushell-fp/mods/json.nu *
+use ~/Scripts/nushell-fp/mods/json.nu *
 let h: record = (http get http://127.0.0.1:8765/health)
 {present: ($h | get-in [config glm model] 'unset'), missing: ($h | get-in [config postgres host] 'whole-branch-missing')}
 ```
@@ -38,7 +38,7 @@ parse-don't-validate applied to config access.
 Per-day commits with a cumulative column. `zip-with` glues the scan back:
 
 ```nu
-use ~/Projects/nushell-fp/mods/list.nu *
+use ~/Scripts/nushell-fp/mods/list.nu *
 let days: list<record> = (git -C /Users/lattenero/Projects/agent-brain log --since='14 days ago' --date=short --format=%ad
   | lines | group-by | items {|d, cs| {date: $d, commits: ($cs | length)}} | sort-by date)
 let cums: list<int> = ($days | get commits | scanl {|acc, x| $acc + $x} 0 | skip 1)
@@ -63,5 +63,5 @@ bash: two grep/awk passes, or one pass writing two files.
 A claim that "FP is being applied" must name WHERE each layer entered: builtin
 (demos 1), nushell-fp gap-filler (2, 3, 4), or plain code (none needed here).
 Forcing nushell-fp where a builtin exists is the same violation as skipping
-it where the gap is real — `use ~/Projects/nushell-fp/mods/json.nu *` (with
+it where the gap is real — `use ~/Scripts/nushell-fp/mods/json.nu *` (with
 the star) is how exports import; a bare `use` brings the module name only.

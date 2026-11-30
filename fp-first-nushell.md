@@ -12,7 +12,7 @@ codebase. The order is fixed:
    `random`: see [std-rfc-inventory.md](std-rfc-inventory.md).
 3. **nushell-fp** — the owner's FP stdlib, indexed in the brain corpus
    (`rag_query` with a `nushell-fp <name>` pattern). Index + typed signatures:
-   `~/Projects/nushell-fp/README.md`; functions live in `mods/*.nu`
+   `~/Scripts/nushell-fp/README.md`; functions live in `mods/*.nu`
    (list combinators, curry/compose ladders, `apply-args`, json `get-in`/
    `set-in`/`deep-merge-all`, `traverse-jobs`, telegram), usage in `tests/*.nu`.
    It exists precisely for the gaps builtins leave: `span`, `partition`,

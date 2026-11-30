@@ -30,7 +30,7 @@ already has is the same law violation as wrapping `each`.
 Gap check order before writing any .nu utility:
 1. builtin? (`scope commands`, the each/where/reduce/zip family)
 2. std-rfc module? (this list — `use std-rfc/iter` etc.)
-3. nushell-fp? (~/Projects/nushell-fp README index)
+3. nushell-fp? (~/Scripts/nushell-fp README index)
 4. THEN minimal new code → nushell-fp mods/ with tests + README row.
 
 Caveat: std-rfc is candidate-quality — API may shift between versions;
