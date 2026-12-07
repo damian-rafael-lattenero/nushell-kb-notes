@@ -20,8 +20,9 @@ def run-case [bin: Text, code: Text]: nothing -> ResultRow {
   {code: $res.exit_code, out: ($res.stdout | str trim), err: ($res.stderr | str trim)}
 }
 
-def check [bin: Text, label: Text, code: Text, expect: Text]: nothing -> CheckRow {
-  let r: ResultRow = (run-case $bin $code)
+# The verdict for one case, pure: ERROR/OK are code predicates, anything else
+# must match the stdout exactly. The caller owns the process.
+export def judge [label: Text, r: ResultRow, expect: Text]: nothing -> CheckRow {
   let ok: Flag = (match $expect {
     'ERROR' => ($r.code != 0)
     'OK' => ($r.code == 0)
@@ -29,6 +30,11 @@ def check [bin: Text, label: Text, code: Text, expect: Text]: nothing -> CheckRo
   })
   let got: Text = if $r.code == 0 { $r.out } else { $'ERR: ($r.err)' }
   {label: $label, ok: $ok, got: $got}
+}
+
+def check [bin: Text, label: Text, code: Text, expect: Text]: nothing -> CheckRow {
+  let r: ResultRow = (run-case $bin $code)
+  judge $label $r $expect
 }
 
 def main [bin: Text]: nothing -> nothing {
