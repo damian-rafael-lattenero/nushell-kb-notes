@@ -7,6 +7,29 @@
 const OFFICIAL = "/Users/lattenero/Projects/nushell-kb/official"
 const INDEX_BIN = "/Users/lattenero/Projects/agent-brain/core/build/install/agent-brain/bin/agent-brain"
 
+export type HeadText = string
+export type Flag = bool
+export type MessageText = string
+
+# git's HEAD bytes cross once, trimmed.
+export def short-head [raw: HeadText]: nothing -> HeadText {
+    $raw | str trim
+}
+
+# Did the mirror move? Pure: both snapshots are plain strings.
+export def unchanged? [before: HeadText, after: HeadText]: nothing -> Flag {
+    (short-head $before) == (short-head $after)
+}
+
+# The one line the update prints, pure and total over the pair.
+export def mirror-line [before: HeadText, after: HeadText]: nothing -> MessageText {
+    if (unchanged? $before $after) {
+        $"mirror unchanged (short-head $after)"
+    } else {
+        $"mirror updated (short-head $before) → (short-head $after)"
+    }
+}
+
 def main [--skip-index]: nothing -> nothing {
     let before = (git -C $OFFICIAL rev-parse --short HEAD | complete)
     if $before.exit_code != 0 {
@@ -16,12 +39,8 @@ def main [--skip-index]: nothing -> nothing {
     if $pull.exit_code != 0 {
         error make {msg: $"git pull failed: ($pull.stderr | str trim)"}
     }
-    let after = (git -C $OFFICIAL rev-parse --short HEAD | complete | get stdout | str trim)
-    if $after == ($before.stdout | str trim) {
-        print $"mirror unchanged ($after)"
-    } else {
-        print $"mirror updated ($before.stdout | str trim) → ($after)"
-    }
+    let after = (git -C $OFFICIAL rev-parse --short HEAD | complete | get stdout)
+    print (mirror-line $before.stdout $after)
     if $skip_index {
         print "index skipped (--skip-index)"
         return
