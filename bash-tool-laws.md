@@ -7,6 +7,13 @@ here and does not repeat them (the owner's rule: one source of truth).
 **Enforced since 27/11:** `nushell-law.nu` (PreToolUse Bash) denies every
 section-2 habit and the silent traps at the moment of the command, its message
 naming the nu form; proven by `tests/scripts/denial-ledger.nu`.
+**Habit law, owner 2026-12-08:** `sleep` and `while`/`loop` are FORBIDDEN in
+every language, no exception and no race gap. The same laws live in `nu-law.nu`
+(`.nu` content and the foreign-language map: kt, py, ts/js, go, rs, hs) and
+`kotlin-law.nu` (Thread.sleep, while). The wait primitives are `cmd | complete`,
+`job spawn` + `job recv --timeout`, `watch` + `first`, `await-created`, and
+`fleet tab await <label> [--timeout 30sec] [--max 10min]` — exponential budgets,
+the run's own exit code.
 
 ## 1. Two mechanics of the tool [verified 0.117.0]
 
@@ -44,7 +51,8 @@ Every row was run through `nu -c` and failed with the parser's own error.
 | `sort -u` | `unknown_flag` | `sort \| uniq` |
 | `for x in …; do …; done` | `keyword_missing_arg` | `for x in […] { … }` |
 | `if [ -f x ]; then …; fi` | `missing_positional` | `if ('x' \| path exists) { … }` |
-| `sleep 2s` | `parse_mismatch` | `sleep 2sec` (ns, us, ms, sec, min, hr, day, wk) |
+| `sleep 2s` | `parse_mismatch` | forbidden since 2026-12-08 — no sleep in any language: wait on the event (`cmd \| complete`, `job recv --timeout`, `watch`, `fleet tab await`) |
+| `while …; do …; done` | `keyword_missing_arg` | forbidden since 2026-12-08 — compose over values (`each`, `reduce`, `any`), or `watch … \| first` inside `job spawn` |
 | `a % b` | `unknown_operator` | `a mod b` |
 | `^str trim` — a caret on a builtin | `external_command` | the caret is for external binaries only: `str trim` |
 
