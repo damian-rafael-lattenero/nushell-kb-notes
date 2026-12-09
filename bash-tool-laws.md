@@ -7,12 +7,11 @@ here and does not repeat them (the owner's rule: one source of truth).
 **Enforced since 27/11:** `nushell-law.nu` (PreToolUse Bash) denies every
 section-2 habit and the silent traps at the moment of the command, its message
 naming the nu form; proven by `tests/scripts/denial-ledger.nu`.
-**Execution law, owner 2026-12-09:** background is ALWAYS the default. The hook
-rewrites an omitted `run_in_background` to `true`; only a command with evidence
-that it finishes under two minutes may explicitly select `false`, and ZCode then
-holds the turn for at most 10 seconds before the Bash lifecycle commits the live
-process to the background. A background command frees the turn immediately:
-continue other work or end the turn, and its `<task-notification>` carries
+**Execution law, owner 2026-12-09:** the default path starts the command in the
+foreground, holds the turn for at most 10 seconds, then the Bash lifecycle commits
+the live process to the background. `nushell-law.nu` sets that handoff budget;
+explicit `run_in_background=true` detaches immediately. Background work frees the
+turn: continue other work or end the turn, and its `<task-notification>` carries
 completion. Never poll or make a blocking `TaskOutput` call. A run over two
 minutes, or without a shorter bound, still leaves ZCode for Ghostty:
 `fp-kb/notes/long-runs-outlive-zcode.md`.
