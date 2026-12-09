@@ -7,6 +7,15 @@ here and does not repeat them (the owner's rule: one source of truth).
 **Enforced since 27/11:** `nushell-law.nu` (PreToolUse Bash) denies every
 section-2 habit and the silent traps at the moment of the command, its message
 naming the nu form; proven by `tests/scripts/denial-ledger.nu`.
+**Execution law, owner 2026-12-09:** background is ALWAYS the default. The hook
+rewrites an omitted `run_in_background` to `true`; only a command with evidence
+that it finishes under two minutes may explicitly select `false`, and ZCode then
+holds the turn for at most 10 seconds before the Bash lifecycle commits the live
+process to the background. A background command frees the turn immediately:
+continue other work or end the turn, and its `<task-notification>` carries
+completion. Never poll or make a blocking `TaskOutput` call. A run over two
+minutes, or without a shorter bound, still leaves ZCode for Ghostty:
+`fp-kb/notes/long-runs-outlive-zcode.md`.
 **Habit law, owner 2026-12-08:** `sleep` and `while`/`loop` are FORBIDDEN in
 every language, no exception and no race gap. The same laws live in `nu-law.nu`
 (`.nu` content and the foreign-language map: kt, py, ts/js, go, rs, hs) and
