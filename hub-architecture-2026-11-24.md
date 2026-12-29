@@ -121,6 +121,11 @@ match against without a model call:
   otherwise, always exits 0.
 - **Reuse gate** — `scripts/newscript.nu` refuses a name sharing a part with
   an existing verb (`close existing verbs: ...`) unless `--distinct`.
+- **Reuse receipt (owner, 2026-12-29)** — every final answer ends with one
+  line: `🧰 fleet reuse: <comma-separated hub verbs>` or `🧰 fleet reuse: none`;
+  it counts catalogue verbs executed via `fleet <verb>` or their script path,
+  excluding tests, hooks, repo scripts and `fleet find`. The rule rides the
+  SessionStart REMINDER in `session-brain.nu`.
 - **Byte vs grapheme** — `str length` counts UTF-8 bytes in 0.118;
   `str length -g` counts grapheme clusters. `clip` uses `-g` so the width
   matches `str substring`.
