@@ -1,11 +1,16 @@
 # nushell-craft checklist — best practices, security, review (distilled)
 
 Source: hustcer/nushell-pro (aka nushell-craft), MIT — distilled 2026-11-14
-from its README/SKILL map. The full skill has 35 anti-patterns with fixes,
-per-release migration guides (0.114→0.117) and reference files; this note
-keeps what our ecosystem applies daily. Deep dives:
+from its README/SKILL map, updated 2026-12-29 for 0.118. The full skill has
+anti-patterns with fixes, per-release migration guides (0.114→0.118 — upstream
+now ships `references/nu-0.118-migration.md` and `tests/nu-0.118-smoke.nu`,
+verified on GitHub HEAD 2026-12) and reference files; this note keeps what our
+ecosystem applies daily. Deep dives:
 references/security.md, anti-patterns.md, script-review.md,
 advanced-patterns.md, modules-and-scripts.md, string-formats.md.
+Our local 0.118 guides (live-verified on this machine's 0.118.0 binaries):
+[nu-0118-new-features.md](nu-0118-new-features.md) and
+[nu-0117-to-0118-migration.md](nu-0117-to-0118-migration.md).
 
 ## Core principles (the ones we don't already have as law)
 
@@ -51,3 +56,26 @@ advanced-patterns.md, modules-and-scripts.md, string-formats.md.
 - Type aliases, typed grouping, validated dynamic calls, structured externs
 - flatten collision now ERRORS (was silent data loss pre-0.117)
 - dotenv conversions, config list replacement semantics
+
+## 0.118-specific guardrails [verified 0.118.0 on 2026-12-29]
+
+- **CSV/TSV default to strings**; convert with `into int` before math/sort/join.
+  `join` keys require matching types (`type_mismatch` on string vs int keys).
+- **Ranges count up only:** `5..1` is empty, use `1..5 | reverse`; `in`/`match`
+  test interval bounds; negative range end counts from back only in slices.
+- **Destructuring everywhere but `def` params:** `let {$a, $b? , $port = 80} = ...`,
+  `each {|{$a, $b}| ... }`, `reduce --fold ... {|{$x}, acc| ... }`; annotation
+  after whole pattern with a `type` alias.
+- **Streaming `$in`:** setup before first `$in` gets no input; `collect` before
+  `save -f` of a file you're reading (and check external `complete.exit_code`
+  first); errors/`exit` in discarded stream items now propagate; `$env.LAST_EXIT_CODE`
+  persists after bare `try`.
+- **Env case sensitivity on macOS:** `env_change.PWD` (not `pwd`), exact `$env`
+  names (`PATH`/`NO_COLOR`/`FORCE_COLOR`/`CLICOLOR` excepted); `ENV_CONVERSIONS`
+  runs on string assignment.
+- **`input listen` signature is `record<type: string>` now:** widen with
+  `| into record` before binding to a typed key-event record alias.
+- **Security on 0.118.0:** `CVE-2026-160827` (`into sqlite` backtick column keys)
+  and `CVE-2026-160828` (`stor update` record keys) are unfixed in stable 0.118.0 —
+  allowlist column keys on untrusted data. Also `nu-check examples` runs module
+  `export-env` on import and exits `0` on failing examples — check `status`.

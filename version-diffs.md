@@ -1,14 +1,124 @@
-# Version deltas: what changed and what breaks (0.112 → 0.117)
+# Version deltas: what changed and what breaks (0.112 → 0.118)
 
-Reference: official blogs (nushell.github.io/blog, in the `official/blog/` corpus).
-On this machine: stable `nu` = **0.117.0** (brew formula `nushell`, upgraded 13/11 —
-`brew upgrade nu` FAILS with "nu not installed"; the formula name is `nushell`);
-`nu-nightly` = 0.116.2-nightly at `~/.local/bin/nu-nightly` (the brain LaunchAgent
-runs nu-nightly — separate install, untouched by brew). Per-release verification:
-`nu scripts/verify-0117.nu <bin>` (0.117 verified twice on 13/11: official binary in
-/tmp, then the installed brew binary — 21/21 both times).
+Reference: official blogs (nushell.github.io/blog, in the `official/blog/` corpus)
+and official 0.118 book / lang-guide / command docs in `official/`.
+On this machine (as of 2026-12-29): stable `nu` = **0.118.0** (brew formula
+`nushell`, upgraded 29/12 — `brew upgrade nu` FAILS with "nu not installed"; the
+formula name is `nushell`, and `brew update` is needed first in API mode when the
+Homebrew API cache is stale). `nu-nightly` at `~/.local/bin/nu-nightly` ALSO points
+to **0.118.0** (official GitHub tarball release at `~/.local/opt/nu-0.118.0/nu`;
+the legacy name is kept as the non-brew interpreter path pinned by `fleet`,
+`fleet tab` and LaunchAgents). Per-release verification for 0.118:
+`nu scripts/verify-0118.nu <bin>` (64 live cases, self-contained temp fixtures,
+exit 1 on any failure — 64/64 on BOTH 0.118.0 binaries on 2026-12-29). Historical
+0.117 drill script `scripts/verify-0117.nu` kept for reference.
 
-## 0.117.0 (Nov 2026) — [verified 0.117.0] all 21 cases ran live on 13/11
+Full guides:
+- [nu-0118-new-features.md](nu-0118-new-features.md) — daily recipes for new features
+- [nu-0117-to-0118-migration.md](nu-0117-to-0118-migration.md) — every breaking
+  change with before/after, security CVEs, upgrade/rollback receipts
+
+## 0.118.0 (Dec 2026) — [verified 0.118.0] 64/64 live cases passed on 29/12 on both binaries
+
+Release post: `blog/2026-12-19-nushell_v0_118_0.md` (published 2026-12-19).
+
+### Additions (verified)
+- **Destructuring patterns** in `let`, `mut`, `const`, `for`, closure params and
+  assignment: `{$a, $b}`, `{name: $n}`, `?` optional → null, `= default` (parse-time
+  const default covering missing AND explicit null), `..$rest`/`..` rest, `_` skip,
+  nested, list patterns `[$a, ..$rest]` and one-row table `[{$x, $y}]`. Type
+  annotation goes AFTER whole pattern (`let {$x}: Pt = ...` with named alias);
+  **`def` params do NOT take patterns**; assignment patterns swap atomically;
+  `| let {$a, $b}` pipeline form passes input on. Mismatch error code
+  `nu::shell::pattern_mismatch`.
+- **Zoned dates (IANA zone names)** via `2025-03-29T12:33[America/New_York]`,
+  `date now` / `date to-timezone` (`UTC`/offsets stay fixed offset). `1day` is
+  exact 24h, offset recomputed for the instant (across DST, `+1day` gives next-day
+  same wall-clock, which can be 23h or 25h elapsed). Format `%Z` = abbreviation,
+  `%:Q` = IANA zone, `%:z` = numeric offset. `to nuon` keeps zone (0.117 can't
+  read it!); JSON drops zone; `into record` adds `offset` column for zoned dates.
+- **`date diff`** calendar units (`--largest`, `--smallest`, `--time-zone`;
+  `week` only when one flag is `week`; result = input minus `other`, negative
+  when `other` is later; named-zone days are calendar days even across DST, fixed
+  offset days are 24h). `-` subtraction still gives exact duration. `std/dt
+  datetime-diff` uses `date diff`.
+- **`$in` streams** when a block pipes it once (even after setup statements):
+  early consumers like `$in | first N` stop the producer early and use far less
+  memory; `$in` used twice, `let x = $in`, `match $in`, `$in.0` still collect.
+  `save` joins small stream chunks for speed.
+- **`auto_pairs` opt-in line-editor setting**: `$env.config.auto_pairs.enable =
+  true` (enabled in our `config.nu`), `pairs` and `also` (`in_string`,
+  `in_comment`, `after_word`, `before_text`) configurable.
+
+### Breaking changes (verified on 0.118.0)
+- **Ranges count UP only:** `5..1` → `[]` (`5..4..1` errors; use `1..5 | reverse`).
+  Negative end from-back ONLY in slice commands (`1..-1` outside slice is empty);
+  slices honor step; ranges work as lists in many spots (`(1..3) == [1 2 3]` true)
+  and spread, but `list<int>` params still reject raw ranges; `in`/`match` test
+  interval bounds and reject non-default steps; `to nuon` omits default step so
+  old `1..0..-1` NUON fails `from nuon` (verified); `random` on empty range errors
+  cleanly instead of panicking.
+- **`from csv`/`from tsv`/`open *.csv`/`open *.tsv`/CSV `http get` keep all fields
+  as strings** (`--infer` opt-in flag; `--no-infer` deprecated warning). Numeric
+  columns need `into int`/`into float` before math/sort. `join` compares keys by
+  strict value and type (`nu::shell::type_mismatch` on string-vs-int keys).
+- **Environment names case-sensitive on macOS/Linux** (exceptions: `PATH`,
+  `NO_COLOR`, `FORCE_COLOR`, `CLICOLOR`); `env_change` uses `PWD` not `pwd`;
+  `ENV_CONVERSIONS` `from_string` fires on direct string assignment; inherited
+  `config`/`ENV_CONVERSIONS` env vars ignored at startup (verified). Legacy
+  `PROMPT_*` vars no longer seeded (`$env.config.prompt.*` replaces reads).
+- **`cell-path-types` default `true`** (`let x: string = $r.a` fails parse-time);
+  stricter `if`/`match` typing (caveat verified: `if` branch unions can still let
+  `"x"` through a `nothing -> int` `def` — test branches); multiple defaults or
+  type-after-default in signatures are parse errors; bare `if` return checks.
+- **Streaming / error propagation:** statements before first `$in` get NO input;
+  external's trailing newline kept on streamed `$in`; same-file `save -f` without
+  `collect` can truncate (`^cat` especially); errors in discarded stream items now
+  raise (`last`, `skip`, `take while` predicates, etc.); `exit` in closures always
+  ends script (`do -i` cannot swallow `exit`); `$env.LAST_EXIT_CODE` sticks after
+  bare `try` (`1` after handled error).
+- **Dates `chrono` → `jiff`:** year range `-9999..9999`; unquoted `2025-03-29[UTC]`
+  and `2001-02-03T04:05Z` parse as dates (quote strings!); stricter `--format`
+  (`%B` vs `%b`, `%Z` rules, invalid days error); `format date` `%Z` prints zone
+  abbreviation on zoned dates; wall-clock offsets computed for the date itself.
+- **Modules/overlays:** `use <name>` reloads changed files and drops removed defs
+  (and surfaces module parse errors even in `cd` hooks); `hide` works after `use
+  *`; `overlay hide`/`use`/`new` no longer change `PWD`; all `export-env` blocks run
+  in order.
+- **Others verified locally:** `transpose -d` on empty returns `{}`; `rename
+  --column` errors on missing source; `from nuon` rejects empty docs and raw NUL;
+  alias ending in value flag consumes next word and errors bare (verified `hex`
+  and `to json -i`); `@structured` decodes direct output unless `--pipe-only`
+  (verified `EXAMPLE` vs `example`); extern `--help` forwarded to external (use
+  `help <name>` for Nu help); script/`-c` args after `--` passed as data, never
+  executed as source (verified); `tui` `action` reserved, `tui` config errors on
+  unknown keys, `tui bind` prefix rules; `http` proxy credentials percent-decoded
+  and `http --pool` honors `no_proxy`; plaintext `history` numbers from 1; `idx`
+  globs without slash match file names anywhere.
+- **New additions also in 0.118 (verified):** `date diff`, `from xml --namespaces`,
+  `to yaml --non-roundtrip 'lossy'`, `first --strict`/`last --strict` (both reject
+  empty), `unlet`, `into datetime` accepts durations and `--unit` on ints,
+  `date from-human` GNU syntax, native `clip copy`/`clip paste` (`native-clip`
+  default on), `commandline set-prompt` component flags, `frame-painter` new
+  default painter (opt-out via `NU_EXPERIMENTAL_OPTIONS=frame-painter=false`).
+- **Signature change NOT in blog's breaking list (found by our sweep):**
+  `input listen` static output narrowed to `record<type: string>` and `--raw`
+  returns `raw_modifiers` + `raw_code` — typed `let ev: KeyEvent = (input listen
+  --types [key])` fails parse; fix with `| into record` (`deploy-n.nu` commit
+  `943359a`).
+- **New subcommand caveat (verified locally):** `nu-check examples` executes
+  `export-env` on import and exits `0` even on failing examples (must filter
+  `status != pass`); bare path named `examples` must be written `./examples`.
+- **`--stdin` entry point:** bare `nu --stdin` (no path) is a REPL and refuses
+  non-TTY stdin; `nu --stdin <path.nu>` reads source from stdin with file identity
+  (used by all 15 hooks — verified on 0.118).
+- **Security still open on 0.118.0 (CVEs published 2026-12-28):**
+  `CVE-2026-160827` (`into sqlite` backtick column keys) and `CVE-2026-160828`
+  (`stor update` record keys) affect `<= 0.118.0` — fix PR #20113 is post-0.118;
+  allowlist/sanitize record keys before piping untrusted data. Details in
+  [nu-0117-to-0118-migration.md](nu-0117-to-0118-migration.md).
+
+## 0.117.0 (Nov 2026) — [verified 0.117.0] all 21 cases ran live on 13/11 (historical)
 
 ### Additions (all verified)
 
@@ -115,6 +225,9 @@ runs nu-nightly — separate install, untouched by brew). Per-release verificati
 ## Golden rule for agents
 
 Before using a doubtful command, verify with `rag_query` (corpus = official docs
-mirror re-pulled to upstream main on 17/11 — current to the 0.117.0 blog, +154
-files: LSP, config_reference, dataframes split, matrices, std-rfc full split,
-terminal, numbers/paths/binary/sqlite books) or `nu -c '<command> --help'`.
+mirror re-pulled to upstream `main` on 2026-12-29 at commit `30fa6d75` — includes
+the 0.118.0 blog and 0.118 book, lang-guide and command docs such as
+`lang-guide/chapters/declarations.md` destructuring and `commands/docs/date_diff.md`),
+`nu -n -c '<command> --help'`, or the live drill `nu scripts/verify-0118.nu <bin>`.
+Note `official/` has no version tags (rolling `main`), so pin/record commit SHA
+when citing docs alongside a specific binary version.

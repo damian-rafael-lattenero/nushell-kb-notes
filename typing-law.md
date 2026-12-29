@@ -41,10 +41,11 @@ which is why this rule and the hook that makes it mechanical exist (`~/.zcode/ho
   `alias DeployLeg = record<name: string>` parses but every USE fails with the
   revealing error «a type alias must be defined with `type Name = <type>`» —
   the parser's own message taught the keyword.
-- **Union type aliases do NOT parse yet [verified 0.117.0 on 21/11]**:
-  `type LegKind = "pnpm" | "gradle"` → «extra tokens» error. Until the grammar
-  grows it, the kind discipline lives in the data rows (a `kind` column + the
-  scheduling policy reading it — the zcode-deploy-all pattern).
+- **Union type aliases do NOT parse yet [verified 0.117.0 on 21/11; re-verified 0.118.0 on 29/12]**:
+  `type LegKind = "pnpm" | "gradle"` → `nu::parser::extra_tokens` error on both
+  0.117 and 0.118. Until the grammar grows it, the kind discipline lives in the
+  data rows (a `kind` column + the scheduling policy reading it — the
+  zcode-deploy-all pattern).
 - **Nullable record fields [verified 0.117.0 on 22/11]**: `oneof<string, nothing>`
   is the nullable field arm that WORKS inside `record<...>` —
   `type FamilyRule = record<pattern: string, family: oneof<string, nothing>>`
@@ -55,12 +56,13 @@ which is why this rule and the hook that makes it mechanical exist (`~/.zcode/ho
   as a field/param type, and a record literal **MISSING the key** does NOT
   satisfy a `oneof<..., nothing>` field — the nullable arm needs the key
   present (explicit `xfail: false` beats an optional key).
-- **Nullable lets cannot carry path [verified 0.117.0 on 22/11]**: the
-  signature-only types degrade in `let` bindings (the known trap) — and the
-  union with `nothing` inherits it: `let k: oneof<path, nothing> = null` parses,
-  but `= /tmp` (a path VALUE) is a runtime/parse rejection; `oneof<string, nothing>`
-  with a path value fails too. A nullable path binding keeps the plain
-  `path` annotation (null rides as `null` unannotated) or the string form.
+- **Nullable lets and signature-only `path` [verified 0.118.0 on 29/12]**: `path`
+  degrades to `string` inside `let` even inside `oneof<path, nothing>`
+  (`let p: oneof<path, nothing> = '/tmp'; $p | describe` → `string`). Note also
+  `syntax-gotchas.md`'s bare-word law: a bare unquoted path `/tmp` in `= /tmp` is
+  read as a command/path expression, not a string — always quote strings
+  (`'/tmp'`) in bindings. Use `string` role aliases for paths in `let` and
+  `path` in `def` params/IO signatures.
 - **Row + book aliases compose [verified 0.117.0 on 22/11]**: name the ROW
   and the LIST separately — `type DetailRule = record<when: closure, render: closure>`
   then `type DetailRules = list<DetailRule>` (closure-typed fields compose
@@ -110,13 +112,65 @@ types strictly enforced, and the developer chooses where to annotate — this la
   issue nushell#11108 (proper type system), community repo `hustcer/nushell-craft`
   (35 common errors + type guards + null safety — a candidate to index in the brain).
 
-## Mechanical enforcement (this machine)
+## 0.118: destructuring patterns, pattern annotations, `cell-path-types` [verified 0.118.0 on 29/12]
 
-`~/.zcode/hooks/nushell-typing.nu` (PreToolUse Edit|Write on .nu):
-- DENY: def without an IO signature · param without `: tipo` · variable declared with a hyphen (`let x-y`).
-- WARN: let/const/mut without an annotation · prose in parentheses inside `$"..."` (gotcha ×4 of 6/11).
-- The system's own files (`~/.zcode/hooks/*.nu`) obey the law: mains with
-  `def main []: nothing -> nothing` and annotated bindings.
+- **Patterns in bindings:** `let`, `mut`, `const`, `for`, closure params and
+  assignment accept `match` list/record patterns (`let {$a, $b} = $r`,
+  `each {|{$a}| ... }`, `for {$x, $y} in $rows`). **`def` parameters do NOT take
+  patterns** — type the parameter with a named alias and `let {...} = $param` in
+  the body (`def f [p: Pt]: ...`). `BREAK-def-param` pattern syntax fails parse.
+- **Pattern type annotation goes AFTER the whole pattern** with a named alias:
+  `type Pt = record<x: int, y: int>` then `let {$x, $y}: Pt = {x: 3, y: 4}`. Inner
+  variables inside `{...}`/`[...]` cannot carry annotations. Full table alias
+  shapes compose (`type Rows = list<Row>`).
+- **Nullable / scalar `oneof` types in `let` on 0.118:** `path` still degrades to
+  `string` in `let` (`let p: oneof<path, nothing> = '/tmp'; $p | describe` →
+  `string`, verified 29/12). Keep `path` only in `def` params/IO signatures, or
+  use `string` alias in bindings.
+- **String-literal union type aliases STILL do not parse in 0.118:**
+  `type K = "pnpm" | "gradle"` → `nu::parser::extra_tokens` (re-verified 29/12).
+- **`cell-path-types` is default `true` on 0.118** (was `false` on 0.117):
+  `let r = {a: 5}; let x: string = $r.a` now fails at parse time (verified via
+  `ide-errors`). Optional `?` members add `nothing` to inferred type.
+- **Caveat — `def` IO output check is not total over `if` branch unions:**
+  measured on 0.118.0: `def f [b: bool]: nothing -> int { if $b { 1 } else { "x" } }; f false`
+  **parsed and returned `"x"`** (the checker infers the branch union for `if`).
+  So IO signatures still catch many mismatches (verified `output_type_mismatch`
+  on simple returns) and `cell-path-types` catches cell-path mismatches, but
+  **always exercise every branch in tests** — never rely on signature alone.
+- `enforce-runtime-annotations` default `true` re-verified on 0.118
+  (`version.experimental_options`).
+
+## Mechanical enforcement (this machine — updated 2026-12-29)
+
+The active hook is **`nu-law.nu`** — canonical file
+`/Users/lattenero/Scripts/scripts/hooks/nu-law.nu`, symlinked at
+`~/.zcode/hooks/nu-law.nu`, run by `~/.zcode/cli/config.json` as
+`/opt/homebrew/bin/nu --stdin /Users/lattenero/.zcode/hooks/nu-law.nu` on
+PreToolUse `Edit|Write`. (The old `~/.zcode/hooks/nushell-typing.nu` cited here
+earlier is NOT registered and does not exist — corrected 29/12.)
+
+`nu-law.nu` enforces (precedence order: typing/habits → logging → alias → lint → 0.118):
+- DENY: def without an IO signature · param without `: type` · variable declared
+  with a hyphen (`let x-y`) · sleep / while / loop / until / file polls · untyped
+  `def` IO signature shapes.
+- DENY (alias law, strict by default, `# aliases: loose` opt-out for legacy raw
+  scalars only): `any` and bare `list` anywhere · inline/unshaped `record`/`table`
+  or raw scalar (`string`, `int`, ...) annotations in `let`/`def` params/IO/
+  **pattern annotations after `}` or `]` too** · nested `record<` inside an
+  alias · duplicate type alias names in one file.
+- WARN: untyped `let`/`const`/`mut` (including untyped destructuring patterns
+  `let {$a} = ...`, which never deny) · prose in parentheses inside `$"..."`.
+- Also runs AST lint (no else-if chains, no nested `if`, guarded on 0.118 pattern
+  `ERROR` spans), anti-pattern regex rules, English comments check, and the new
+  **0.118 rules** (`verdict-0118` denies `env_change` lowercase `pwd`, literal
+  descending ranges outside slices, unseeded `$env.PROMPT_*` reads; `warnings-0118`
+  advises on CSV strings, SQLite CVE key injection, env casing, `%Z` offsets,
+  integer `into datetime` units, `nu-check examples` — see
+  [nu-0117-to-0118-migration.md](nu-0117-to-0118-migration.md) §4).
+- `oracle-compile.nu` (PostToolUse) runs `ide-errors` from `lib/run-nu.nu` on every
+  `.nu` write and catches parser/typechecker errors (including `cell-path-types`
+  diagnostics on 0.118) as advisory `additionalContext`.
 
 ## Reference
 

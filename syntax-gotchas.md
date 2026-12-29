@@ -99,9 +99,12 @@ load-env {A: 1, B: 2}     # multiple set
 
 ## try/catch does NOT catch parse or compilation errors [verified 0.116.1]
 
-`try { 1..3 | str join "," } catch {...}` does NOT catch anything: `input_type_mismatch` is a
-PARSE error and kills the whole script/`nu -c` before executing. The same for compilation
-errors (`nu::compile::not_in_a_loop`). try/catch only covers RUNTIME errors.
+`try { print (1 + ) } catch {...}` does NOT catch anything: a parse error (like
+`Incomplete math expression` or `input_type_mismatch`) kills the whole script/`nu -c`
+before executing (`exit 1` with empty stdout, re-verified on 0.118.0 on 29/12 — the
+old example `1..3 | str join ","` no longer fails on 0.118, since ranges now work
+as list input there and give `"1,2,3"`). The same for compilation errors
+(`nu::compile::not_in_a_loop`). try/catch only covers RUNTIME errors.
 
 ## continue/break only in loops [verified 0.116.1]
 
@@ -117,8 +120,9 @@ SILENTLY a file whose name is the content. Verify the order when writing.
 ## Verified errors and edge cases
 
 - `job send` to a nonexistent id → error "Job 999 not found" [verified].
-- `str join` requires a list of strings; on a range it fails at PARSE time.
-  Correct idiom: `1..3 | each {|i| $i | into string } | str join ','` [verified].
+- `str join` on a range: on 0.118 `1..3 | str join ","` works and returns
+  `"1,2,3"` (ranges work as list input; verified 29/12). On 0.116 it failed at
+  PARSE time — older idiom for mixed lists stays `each {|i| $i | into string } | str join ','`.
 - Record keys with spaces: `{"my key": 7}` and access `$r."my key"` [verified].
 - `group-by` returns a record whose keys are STRINGS of the values [verified].
 - `split column` generates columns `column0, column1...` (rename afterwards if needed) [verified].
@@ -221,23 +225,16 @@ source script.nu  # runs in the current scope (defs/env leak) — not for deploy
 ```
 
 
-## Bare expressions print NOTHING through a `-c` driver — use `print` [verified 0.117.0, 17/11]
+## Last-value visibility in ZCode Bash tool vs `nu -c` [verified 0.118.0, 29/12]
 
-ZCode's Bash tool now runs Nu directly (no `nu -c` wrapper). A bare final
-expression produces no captured output there: `"hello"` and
-`(ls dir | length)` print nothing at all, while `print "hello"` arrives.
-The same holds for `nu -c '<bare expression>'` in a script — the value is
-produced but not rendered. Diagnostics from an EXTERNAL binary do arrive
-(`^rg` prints its matches on stdout), so the trap only bites nu-native
-expressions. Law: anything you need to SEE goes through `print` (or
-`| to text | print`), and for a command whose stderr matters use
-`do { ... } | complete` and print the record's fields.
-
-```nu
-"hello"                 # no output through the tool
-(ls /tmp | length)       # no output either
-print (ls /tmp | length) # prints the number
-```
+Re-measured on 0.118.0: both `nu -n -c '"bare"'` AND ZCode's Bash tool **render a
+bare final value** (`'bare-final-value-check-0118'` came back as stdout in the
+Bash tool). What DOES vanish in ZCode's Bash tool is a bare value produced in the
+**middle** of a multi-statement call (`print 'first'; 'dropped-mid-value'; print
+'shown-last'` printed only `first` and `shown-last`, verified on 0.118.0).
+`bash-tool-laws.md` is the one home of the Bash tool mechanics: last value shown,
+mid-values dropped, non-zero external aborts the call, and use `print` for every
+intermediate value you want to see.
 
 ## No `str repeat`; `string * n` is unsupported [verified 0.117.0, 18/11]
 
@@ -280,3 +277,39 @@ Same session, app-launch recipe: the builtin `open` READS files, so launching a
 macOS app needs the external `^open "/Volumes/X volume/X.app"`; multi-step
 "mount if needed + open" logic does not fit an `alias` (single command call on
 the right side) — it needs a `def` in config.nu.
+
+## Nushell 0.118.0 gotchas [verified 0.118.0, 29/12 on this machine]
+
+Full references: [nu-0118-new-features.md](nu-0118-new-features.md) and
+[nu-0117-to-0118-migration.md](nu-0117-to-0118-migration.md).
+
+- **Descending ranges are empty, not countdown:** `5..1` is `[]`; `1..-1` outside
+  `slice`/`str substring`/`bytes at`/`drop nth` is also `[]`. Use `1..5 | reverse`
+  for countdowns. `nu-law` denies literal descending digit ranges outside slices.
+- **`nu --stdin` without a script path is a REPL:** piping code to bare
+  `nu --stdin` fails with "Nushell launched as a REPL, but STDIN is not a TTY".
+  `nu --stdin <path.nu>` (flag plus path, the ZCode hook form) reads source from
+  stdin with `<path.nu>` identity and works; for running a code string use `nu -c`.
+- **Bare paths in `let` still execute:** `= /tmp` unquoted in expression position
+  tried to execute (`external_command` — hit again on 29/12 when probing `path`
+  types); always quote `'/tmp'`. (Matches the bare-word rule above.)
+- **`parse -r` row count is per match, not per line — greedy `.*` is what
+  collapses rows:** on `` `a` `b` `c` ``, pattern `(?<c>\`[^`]*\`)` gives 3 rows on
+  BOTH 0.116 and 0.118, while greedy `(?<c>\`.*\`)` gives 1 row swallowing all
+  three spans (that's what undercounted citations historically, not a per-line
+  limit). `--all` is still an unknown flag.
+- **`if` branch union typing hole:** `def f [b: bool]: nothing -> int { if $b { 1 }
+  else { "x" } }; f false` still returns `"x"` on 0.118 despite the `int` return
+  annotation — branch inference builds a union type. Test every branch at runtime.
+- **`nu-check examples` runs module `export-env` and exits 0 on failing examples:**
+  verified locally: `export-env` wrote a marker file while `nu-check` status rows
+  reported `fail` with process exit `0` (`nu-check --debug --as-module` did NOT
+  write the marker). Also `nu-check examples` is a subcommand now, so write
+  `./examples` for a path named `examples`.
+- **`input listen` static output is `record<type: string>` now:** binding it to a
+  typed `KeyEvent` fails `nu-check` unless widened (`input listen --types [key] |
+  into record` then `let ev: KeyEvent` runtime check).
+- **Error stderr carries ANSI codes around `×` even with `NO_COLOR=1`:** a line
+  looks like `  \u{1b}[31m×\u{1b}[0m ...`, so `'× '` matching after plain `str trim`
+  misses it. `headline` in `lib/run-nu.nu` now runs `ansi strip` first (returns
+  clean `The ...` message instead of fallback ANSI-laden `Error:` line).

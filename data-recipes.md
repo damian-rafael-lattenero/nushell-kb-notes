@@ -1,5 +1,14 @@
 # Data recipes: lists, records, tables
 
+> **0.118.0 updates [verified 0.118.0 on 2026-12-29]:** destructuring patterns
+> work in `let`/`each`/`reduce`/`for` (see below and
+> [nu-0118-new-features.md](nu-0118-new-features.md)); `from csv`/`open *.csv`
+> keep fields as **strings** by default (convert with `into int`); `join` keys
+> require matching types; ranges count UP only (`5..1` is `[]` — use `1..5 |
+> reverse`); `1..3 | str join ','` now works (`ranges` work as list input); for
+> zoned dates use `date diff` for calendar units and `-` for exact duration, and
+> `%:z` for numeric offset (see [version-diffs.md](version-diffs.md)).
+
 ## Access and selection
 
 ```nu
@@ -36,6 +45,8 @@ $t | sort-by age --reverse
 # of compilation (nu::compile::not_in_a_loop) [verified 0.116.1]
 [1 2 3] | reduce {|it, acc| $acc + $it }  # fold: it, acc
 [1 2 3] | reduce -f 0 {|it, acc| $acc + $it }
+[[a b]; [1 2] [3 4]] | each {|{a: $x, b: $y}| $x * $y }   # 0.118 destructuring in closures → [2, 12] [verified 0.118.0]
+[{x: 1, y: 10} {x: 2, y: 20}] | reduce --fold 0 {|{$x, $y}, acc| $acc + ($x * $y) }  # 0.118 destructuring in fold → 50 [verified 0.118.0]
 1..5 | enumerate                          # [{index, item}]
 [[a 1] [b 2]] | each {|p| $p.0 }          # positional access
 $t | update age {|row| $row.age + 1 }
@@ -65,18 +76,24 @@ ls | length
 'a-b' | split column '-'   # table with columns column0, column1
 '  x ' | str trim
 'abc' | str upcase | str contains 'B'
-1..3 | str join ','        # no: str join needs strings → 1..3 | each into string | str join
+1..3 | str join ','        # on 0.118 ranges work as list input → "1,2,3" [verified 0.118.0]; on older nu: 1..3 | each {|i| $i | into string } | str join ','
 '2026-01-15' | into datetime | format date '%d/%m'
 '42' | into int | into string
 '{a: 1}' | from json | to nuon
 open data.json | get items | to csv --noheaders
+open data.csv | into int qty | math sum qty   # 0.118: CSV fields are strings until converted!
 ```
 
-## Dates and durations
+## Dates and durations (0.118 zoned dates and `date diff`)
 
 ```nu
-(now) - 1hr                # datetime
-$'(2day ago | format date %Y)'   # a relative date rendered as its year
+(now) - 1hr                # datetime (date now is now zoned on 0.118 — format for strings!)
+'2025-03-29T12:33[America/New_York]'   # quote if you want a plain string; unquoted is a zoned date
+2025-03-08T12:00[America/New_York] + 1day   # => next day 13:00 -04:00 (24h duration, zone offset recomputed)
+(2026-03-08T12:00[America/New_York] - 2026-03-07T12:00[America/New_York]) == 23hr   # exact duration -> true
+2025-12-25 | date diff 2025-03-01 --smallest day    # calendar diff -> {year: 0, month: 9, day: 24} (input minus arg!)
+2025-03-09T12:00-04:00 | date diff 2025-03-08T12:00-05:00 --time-zone America/New_York --largest day --smallest hour   # {day: 1, hour: 0}
+2025-03-29T12:33[America/New_York] | format date "%Z %:Q %:z"   # "EDT America/New_York -04:00" (%z/%:z offset, %Z abbrev, %:Q zone)
 5sec + 1sec                # 6sec (durations add up)
 (now) > (1day ago)         # true
 ```
