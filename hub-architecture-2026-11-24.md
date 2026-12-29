@@ -99,8 +99,9 @@ match against without a model call:
   is one definition.
 - **Pure matcher** — `lib/fleet.nu`: `words-of` (lowercase, split on
   non-alphanumerics, drop 1-char tokens and stopwords), `match-catalog`
-  (exact verb name +20, name part +10, name substring len≥4 +4, argument
-  token +2, description token +1; `why` lists the evidence tags; ties break by
+  (exact verb name +20, name part +10, name substring len≥4 +8 with a `name:`
+  tag — so a prefix like `health` reaches the hint band — argument token +2,
+  description token +1; `why` lists the evidence tags; ties break by
   name ascending), `hint-block` (strong hit = `name:` tag or score ≥8, top
   `limit` lines), `catalog-block` (sorted `name — description`, description
   clipped to 90 graphemes), `near-verbs` (shared name parts, score 10 each).
