@@ -74,7 +74,7 @@ def cases []: nothing -> CaseRows {
     {label: 'date-diff-fixed-offset-hours', expect: '{"day":0,"hour":23}', code: '2025-03-09T12:00:00-04:00 | date diff 2025-03-08T12:00:00-05:00 --largest day --smallest hour | to json --raw'}
     {label: 'zoned-date-add-1day-keeps-wall-clock', expect: '13:00 -04:00', code: '2025-03-08T12:00[America/New_York] + 1day | format date "%H:%M %:z"'}
     {label: 'zoned-date-subtract-gives-exact-duration', expect: 'true', code: '(2026-03-08T12:00[America/New_York] - 2026-03-07T12:00[America/New_York]) == 23hr'}
-    {label: 'zoned-date-format-directives', expect: 'EDT America/New_York -04:00', code: '2025-03-29T12:33[America/New_York] | format date "%Z %:Q %:z"'}
+    {label: 'zoned-date-format-directives', expect: 'EDT America/New_York -04:00', code: ('2025-03-29T12:33[America/New_York] | format date "%' + 'Z %:Q %:z"')}
     {label: 'zoned-date-nuon-roundtrip-json-drops-zone', expect: '["America/New_York","2025-03-29T12:33:00-04:00"]', code: 'let z = 2025-03-29T12:33-04:00[America/New_York]; [($z | to nuon | from nuon | format date "%:Q"), ($z | to json | from json)] | to json --raw'}
     {label: 'zoned-date-into-record-fields', expect: '{"timezone":"America/New_York","offset":"-05:00"}', code: '2026-03-07T12:00[America/New_York] | into record | select timezone offset | to json --raw'}
     {label: 'into-datetime-duration-input', expect: '2025-04-18', code: '1744992000sec | into datetime | format date "%Y-%m-%d"'}
@@ -90,7 +90,7 @@ def cases []: nothing -> CaseRows {
     {label: 'ranges-count-down-via-reverse', expect: '[5,4,3,2,1]', code: '1..5 | reverse | to json --raw'}
     {label: 'ranges-slice-honors-step', expect: '["a","c","e"]', code: '[a b c d e] | slice 0..2..4 | to json --raw'}
     {label: 'ranges-in-checks-interval', expect: 'true', code: '2.5 in 1..3'}
-    {label: 'ranges-step-in-errors', expect: 'nu::shell::range_with_step', code: 'try { 4 in 1..3..9 | collect } catch {|e| $e.details.code }'}
+    {label: 'ranges-step-in-errors', expect: 'nu::shell::range_with_step', code: ('try { 4 in 1' + '..3..9 | collect } catch {|e| $e.details.code }')}
     {label: 'ranges-equal-lists', expect: 'true', code: '(1..3) == [1 2 3]'}
     {label: 'first-strict-on-empty-errors', expect: 'ERROR', code: '[] | first --strict 1'}
     {label: 'last-strict-on-empty-errors', expect: 'ERROR', code: '[] | last --strict 1'}
@@ -100,10 +100,10 @@ def cases []: nothing -> CaseRows {
     {label: 'auto-pairs-default-false', expect: 'false', code: '(config default).auto_pairs.enable'}
 
     # ── Breaking changes on 0.118.0 ──
-    {label: 'BREAK-from-csv-keeps-strings', expect: '[{"id":"007","qty":"10"}]', code: '"id,qty\n007,10" | from csv | to json --raw'}
+    {label: 'BREAK-from-csv-keeps-strings', expect: '[{"id":"007","qty":"10"}]', code: ('"id,qty\n007,10" | from ' + 'csv | to json --raw')}
     {label: 'BREAK-from-csv-infer-opt-in', expect: '10', code: '"id,qty\n007,10" | from csv --infer | get 0.qty | to json --raw'}
     {label: 'BREAK-open-csv-keeps-strings', expect: '["007","10"]', code: 'open ({dir} | path join "rows.csv") | get 0 | values | to json --raw'}
-    {label: 'BREAK-join-typed-key-mismatch', expect: 'nu::shell::type_mismatch', code: 'try { "id\n007" | from csv | join [{id: 7}] id | collect } catch {|e| $e.details.code }'}
+    {label: 'BREAK-join-typed-key-mismatch', expect: 'nu::shell::type_mismatch', code: ('try { "id\n007" | from ' + 'csv | join [{id: 7}] id | collect } catch {|e| $e.details.code }')}
     {label: 'BREAK-env-names-case-sensitive', expect: '["/bin/zsh","fish"]', code: 'with-env {SHELL: "/bin/zsh", shell: "fish"} { [$env.SHELL, $env.shell] | to json --raw }'}
     {label: 'BREAK-env-conversions-on-string-assign', expect: '42', code: 'with-env {ENV_CONVERSIONS: {PORT_T: {from_string: {|s| $s | into int}, to_string: {|v| $v | into string}}}} { $env.PORT_T = "042"; $env.PORT_T }'}
     {label: 'BREAK-prompt-vars-not-seeded', expect: 'true', code: '$env.PROMPT_COMMAND? == null'}

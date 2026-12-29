@@ -164,8 +164,8 @@ that also interconvert with lists:
     fails to run on `PWD` changes and prints an error. Use
     `$env.config.hooks.env_change.PWD` (capital `PWD`). **`nu-law` now denies
     `env_change.pwd` (`env-change-pwd-case`).**
-  - Our `nu-law` also warns on wrong-case spellings like `$env.pwd`, `$env.Config`,
-    `$env.home`, `$env.term`.
+  - Both `nu-law` and `nushell-law` **DENY** wrong-case spellings like `$env.pwd`,
+    `$env.home`, `$env.term`, `$env.Config` (`env-name-case`).
 - **`ENV_CONVERSIONS` `from_string` now runs on every direct string assignment**
   to `$env.VAR` (previously mostly on `ENV_CONVERSIONS` assignment / `load-env`).
   Verified: with `from_string: {|s| $s | into int}`, `$env.PORT_T = "042"` sets
@@ -370,7 +370,9 @@ that also interconvert with lists:
     `--result`). `nu-check --debug --as-module` on the same module does NOT run
     `export-env` (verified: marker absent before `nu-check examples`). Only run
     it on trusted modules, and assert `nu-check examples $m | where status != pass
-    | is-empty` plus expected row count. Our `nu-law` warns on `nu-check examples`.
+    | is-empty` plus expected row count. Both `nu-law` and `nushell-law` now
+    **DENY** bare-word `nu-check examples` (`nucheck-examples-exec`); explicit
+    file paths and `./examples` pass.
   - Also `nu-check --debug` can reject an invalid `@example` block even where
     import only warns (upstream note).
 - **Plaintext `history` numbering starts at 1** instead of `0` (index column is
@@ -413,11 +415,16 @@ issues is only `main`'s dev-version bump from PR #20063):
      condition to modify every row** of the in-memory `stor` table (e.g.
      applying a remotely fetched JSON patch as a record into `stor update`).
 
-**Mitigation until a patched release ships:**
-- Never pipe untrusted record keys (remote JSON, CSV headers, user-supplied
-  column maps) directly into `into sqlite` or `stor update`. Allowlist column
-  names against known schema columns, or reject any key containing backticks,
-  double/single quotes, whitespace or semicolons before piping:
+**Mitigation until a patched release ships (hardened 2026-12-29, owner order):**
+- **Both writers are HARD-BLOCKED by our hooks on 0.118.0** (`sqlite-key-cve`
+  DENY in both `nu-law` and `nushell-law` on `into sqlite` and `stor update`) —
+  no WARN-only path. Use parameterized `psql` / `sqlite3` CLI writes with
+  identifier allowlists, or exchange CSV/JSON, until a stable release carries
+  PR #20113.
+- When using `sqlite3` CLI directly or reviewing code outside hooks: never
+  pipe untrusted record keys (remote JSON, CSV headers, user-supplied column
+  maps) into SQL generation. Allowlist column names against known schema
+  columns (`safe-keys` pattern) or reject backticks, quotes and whitespace:
 
   ```nu
   def safe-keys [allowed: list<string>]: table -> table {
@@ -429,37 +436,61 @@ issues is only `main`'s dev-version bump from PR #20063):
 
   (Only allowlist keys here — dropping unknown columns keeps attacker-chosen
   keys from ever reaching SQL generation.)
-- `nu-law` now emits a non-blocking WARN (`sqlite-key-cve`) on `into sqlite`
-  and `stor update` in `.nu` files reminding of both CVEs.
 - Two other trust-boundary notes for 0.118.0:
-  - `nu-check examples` executes module `export-env` code on import — only run
-    on code you trust (same rule as `source`).
+  - `nu-check examples` executes module `export-env` code on import — hard-DENIED
+    on the bare `examples` word by our hooks (use explicit file paths or
+    `./examples` and assert example statuses in tests).
   - `from xml` without `--namespaces` collapses namespace prefixes so `id` and
     `r:id` overwrite each other — use `from xml --namespaces` when namespace
     identity matters.
 
 ---
 
-## 4. Mechanical guards we added for 0.118 (so daily work stays safe)
+## 4. Mechanical guards for 0.118 — hard DENY on every trap (owner order 2026-12-29)
 
-All live on `~/.zcode/hooks` via symlinks to `/Users/lattenero/Scripts/scripts/hooks/`
-(commit `5de51d3`, plus `f40de24` for `run-nu`):
+Hardened to the max on 2026-12-29: there are **NO 0.118 trap warnings left**
+(`warnings-0118` was removed). Every 0.118 breaking/footgun pattern that can be
+detected deterministically is a **hard DENY (`exit 2`, logged to `denials.tsv`)**
+in BOTH `.nu` files and inline Bash commands.
 
-- **`nu-law.nu` (`PreToolUse` on `Edit|Write` of `.nu` files):**
-  - DENY `env-change-pwd-case`: lowercase `pwd` key in `env_change`.
-  - DENY `descending-range-countdown`: literal integer `a..b` with `a > b` in
-    loop/pipeline/statement context outside slice commands (excludes comments
-    and slice lines).
-  - DENY `prompt-var-unseeded`: unguarded reads of `$env.PROMPT_*`,
-    `$env.TRANSIENT_PROMPT_*`, or `$env.config.render_right_prompt_on_last_line`
-    (assignments and `?` optional access allowed).
+All live on `~/.zcode/hooks` via symlinks to `/Users/lattenero/Scripts/scripts/hooks/`:
+
+- **`nu-law.nu` (`PreToolUse` on `Edit|Write` of `.nu` files)** — `verdict-0118`
+  is one 14-row priority table (first matching row wins), judged against the
+  whole prospective file on Edit and non-comment lines:
+  1. `env-change-pwd-case` — lowercase `pwd` key in `env_change` (use `PWD`).
+  2. `descending-range-countdown` — literal integer `a..b` with `a > b` outside
+     slice lines (use `1..5 | reverse`).
+  3. `prompt-var-unseeded` — unguarded `$env.PROMPT_*` / `$env.TRANSIENT_PROMPT_*`
+     or `render_right_prompt_on_last_line` reads (assignments and `?` allowed).
+  4. `sqlite-key-cve` — any `into sqlite` or `stor update` (open CVEs until PR
+     #20113 ships in a release).
+  5. `csv-no-infer-flag` — deprecated `--no-infer` flag anywhere.
+  6. `csv-string-fields` — per-line check: any `from csv` / `from tsv` / `open
+     <file>.csv` line lacking `--infer` AND on-line `into int|float|decimal` or
+     `detect type` (one `--infer` line never exempts another bare line).
+  7. `env-name-case` — `$env.Config`, `$env.Pwd`, `$env.pwd`, `$env.Home`,
+     `$env.home`, `$env.Term`, `$env.term`, `$env.User`, `$env.user`, `$env.Lang`.
+  8. `date-format-zone-abbr` — `%Z` in `format date` (use `%:z` or `%:Q`).
+  9. `into-datetime-ns-default` — integer literal or pure numeric literal
+     arithmetic at pipeline-stage start piped to `into datetime` without
+     `--unit` (variable pipes like `$ts` or `$tMs * 1_000_000` are not guessed).
+  10. `nucheck-examples-exec` — bare word `examples` after `nu-check`
+      (`./examples`, `examples/sub.nu` or absolute paths allowed).
+  11. `range-step-interval` — literal stepped range directly after `in`
+      (`2 in 1..6..2` → `nu::shell::range_with_step` at runtime; spread
+      `[...(1..6..2)]` instead).
+  12. `cell-path-types-disabled` — `cell-path-types=false` opt-out anywhere.
+  13. `pattern-default-non-const` — variable (`$x` / `$env...`) default inside a
+      `let`/`const`/`mut` pattern (`nu::shell::not_a_constant` pre-write DENY;
+      use `?` + `default` in body or a `const` literal).
+  14. `def-param-pattern` — destructuring `{...}` pattern in `def` params
+      (`A command's parameter can't be a pattern` pre-write DENY; destructure
+      with `let` in body).
   - Pattern-aware typing & alias law: `let {$x}: Pt = ...` pattern annotations
     are checked by `alias-verdict` (no inline `record`/`any`/raw scalar after a
-    pattern); untyped patterns warn non-blockingly.
-  - WARNs on: CSV/TSV without `--infer` or explicit conversion, `into sqlite` /
-    `stor update` (CVE warning), wrong-case `$env` names (`pwd`, `Config`, etc.),
-    `%Z` in `format date` (teaches `%:z` / `%:Q`), integer literal piped to
-    `into datetime` without flags (`--unit sec`), and `nu-check examples`.
+    pattern); untyped patterns still get the non-0.118 typing-law WARN
+    (`untyped-bindings`, advisory typing habit — unchanged).
   - AST leg (`~/.zcode/hooks/ast/ast-nu.mjs`): ignores `ctrl_if` shapes
     overlapping `ERROR` nodes so the pre-0.118 tree-sitter grammar's `ERROR`
     recovery on destructuring patterns never causes false `nested-if` or
@@ -467,14 +498,21 @@ All live on `~/.zcode/hooks` via symlinks to `/Users/lattenero/Scripts/scripts/h
 - **`nushell-law.nu` (`PreToolUse` on `Bash`):**
   - DENY `stream-self-truncate`: uncollected external `cat` piped into `save -f`
     of the same path (`collect` before `save` or different target allowed).
+  - DENYs the **same 14 rule names above** with matching predicates and
+    messages, so inline `nu -c` and Bash pipelines get the exact `.nu` lockdown
+    (countdown ranges anchored at command/`in` position via `bash-descending`
+    so a prose mention like `git commit -m "... 7..2 ..."` stays legal).
   - Existing 2-minute law still routes `brew update`, `brew upgrade`,
     `agent-brain index` through `fleet tab`.
 - **`lib/run-nu.nu` (used by `oracle-compile` and `test.nu`):**
-  - `self-truncate` and `self-overwrite` now exempt pipelines with `collect`
-    before `save`, and new `stream-self-truncate` flags external `^cat` into
+  - `self-truncate` and `self-overwrite` exempt pipelines with `collect`
+    before `save`, and `stream-self-truncate` flags external `^cat` into
     forced `save` of same path without `collect`.
-  - `headline` now runs `ansi strip` before matching so real colored `×` lines
-    match the marker branch and return a clean message (previously returned the
-    ANSI-laden `Error:` line). All hook tests (including `denial-ledger` with
-    55 denials and 29 allows, `oracle-compile`, `typing-warn`, `nu-law-strict`)
-    passed on 0.118.0.
+  - `headline` runs `ansi strip` before matching so real colored `×` lines
+    match the marker branch and return a clean message.
+- **Precedence note (`nu-law` stages run typing → logging → alias → lint →
+  `verdict-0118`):** to reach `verdict-0118` on `def-param-pattern`, type the
+  parameter (`def f [{$a}: Pt]: nothing -> nothing { $a }`) so `typing-verdict`
+  doesn't stop first on an untyped param. `oracle-compile.nu` (PostToolUse,
+  advisory) separately reports every `--ide-check` parse/type error on the
+  0.118.0 compiler after each write.

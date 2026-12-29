@@ -115,8 +115,18 @@ Release post: `blog/2026-12-19-nushell_v0_118_0.md` (published 2026-12-19).
 - **Security still open on 0.118.0 (CVEs published 2026-12-28):**
   `CVE-2026-160827` (`into sqlite` backtick column keys) and `CVE-2026-160828`
   (`stor update` record keys) affect `<= 0.118.0` — fix PR #20113 is post-0.118;
-  allowlist/sanitize record keys before piping untrusted data. Details in
-  [nu-0117-to-0118-migration.md](nu-0117-to-0118-migration.md).
+  hooks now HARD-DENY both writers on 0.118.0 until a patched release ships.
+  Details in [nu-0117-to-0118-migration.md](nu-0117-to-0118-migration.md).
+- **Mechanical 0.118 lockdown (owner order 2026-12-29, harden to the max):**
+  `nu-law` (`.nu` Edit/Write, `verdict-0118` 14-row table) and `nushell-law`
+  (Bash, same 14 rule names/messages) **hard-DENY every 0.118 trap**: countdown
+  literal ranges outside slices, `env_change.pwd` lowercase key, wrong-case
+  `$env` spellings, unseeded `PROMPT_*` reads, CSV/TSV reads without `--infer`
+  or on-line numeric conversion (checked per line), deprecated `--no-infer`
+  flag, `into sqlite` / `stor update` CVE writers, `%Z` in `format date`,
+  integer literal `into datetime` without `--unit`, bare-word `nu-check examples`,
+  stepped ranges after `in`, `cell-path-types=false`, non-const variable pattern
+  defaults, and patterns in `def` params — plus Bash `stream-self-truncate`.
 
 ## 0.117.0 (Nov 2026) — [verified 0.117.0] all 21 cases ran live on 13/11 (historical)
 

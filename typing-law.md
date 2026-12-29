@@ -162,11 +162,11 @@ earlier is NOT registered and does not exist — corrected 29/12.)
 - WARN: untyped `let`/`const`/`mut` (including untyped destructuring patterns
   `let {$a} = ...`, which never deny) · prose in parentheses inside `$"..."`.
 - Also runs AST lint (no else-if chains, no nested `if`, guarded on 0.118 pattern
-  `ERROR` spans), anti-pattern regex rules, English comments check, and the new
-  **0.118 rules** (`verdict-0118` denies `env_change` lowercase `pwd`, literal
-  descending ranges outside slices, unseeded `$env.PROMPT_*` reads; `warnings-0118`
-  advises on CSV strings, SQLite CVE key injection, env casing, `%Z` offsets,
-  integer `into datetime` units, `nu-check examples` — see
+  `ERROR` spans), anti-pattern regex rules, English comments check, and the
+  **0.118 hard-DENY rules** (`verdict-0118`, a 14-row priority table — owner order
+  2026-12-29, harden to the max: NO 0.118 trap warnings remain, all deny).
+  `warnings-0118` was removed. All 14 traps also DENY on Bash via `nushell-law.nu`
+  with identical rule names and messages (see
   [nu-0117-to-0118-migration.md](nu-0117-to-0118-migration.md) §4).
 - `oracle-compile.nu` (PostToolUse) runs `ide-errors` from `lib/run-nu.nu` on every
   `.nu` write and catches parser/typechecker errors (including `cell-path-types`

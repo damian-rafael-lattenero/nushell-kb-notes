@@ -105,6 +105,18 @@ Worse than a parse error: the command runs and answers the wrong thing.
   Put `collect` before `save` after checking external status via `complete`, or
   write a temp file and `mv`. `nushell-law.nu` denies uncollected `^cat` into
   `save -f` of the same token on Bash lines (`stream-self-truncate`).
+- **0.118 trap lockdown on Bash too (owner order 2026-12-29):** `nushell-law.nu`
+  DENYs all 14 `nu-law` 0.118 trap rows by the same rule names — countdown ranges
+  at command/`in` position (`1..5 | reverse` instead), `env_change.pwd`, unseeded
+  `$env.PROMPT_*` reads, `into sqlite` / `stor update` (open CVEs), raw `from csv` /
+  `from tsv` / `open *.csv` without `--infer` or on-line conversion (plus
+  deprecated `--no-infer`), wrong-case `$env` names (`$env.pwd`, `$env.home`, ...),
+  `%Z` in `format date` (use `%:z` or `%:Q`), integer literal into datetime
+  without `--unit`, bare-word `nu-check examples` (write `./examples`), stepped
+  range after `in` (spread `[...(1..6..2)]` instead), `cell-path-types=false`,
+  variable pattern defaults (`?` + `default` instead), and `def` param patterns.
+  Prose mentions like `git commit -m` text without range command position stay
+  legal for `bash-descending`.
 - **`parse -r` returns one row per non-overlapping MATCH, not per line —**
   **greedy `.*` is what collapses rows into one.** Re-measured on both 0.116
   and 0.118 (behavior unchanged; corrects the older "one match per line" lore
