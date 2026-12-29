@@ -85,3 +85,41 @@ needs the script's own test.
   helper (`~/.zcode/hooks/ast/`) and the logs/state dirs stay machine-side.
 - A deployed binary that pins an old script path needs a shim until its next
   deploy — the hub's `.gitignore` documents `ram-clean.nu` as exactly that.
+
+## The deterministic catalogue layer (2026-12-29)
+
+The verb list is also a deterministic "skill list" the harness and the LLM can
+match against without a model call:
+
+- **Catalogue edge** — `lib/catalog.nu`: `hub-commands` (glob `scripts/*.nu`
+  plus the healthcheck alias), `catalog-rows` (reads each script source with
+  `arguments-of` / `description-of`, the same rows `fleet list --json` prints),
+  `catalog-all`. `scripts/fleet.nu` `listing-json` now reuses `catalog-rows`,
+  so the JSON row shape (`name`, `kind`, `script`, `arguments`, `description`)
+  is one definition.
+- **Pure matcher** — `lib/fleet.nu`: `words-of` (lowercase, split on
+  non-alphanumerics, drop 1-char tokens and stopwords), `match-catalog`
+  (exact verb name +20, name part +10, name substring len≥4 +4, argument
+  token +2, description token +1; `why` lists the evidence tags; ties break by
+  name ascending), `hint-block` (strong hit = `name:` tag or score ≥8, top
+  `limit` lines), `catalog-block` (sorted `name — description`, description
+  clipped to 90 graphemes), `near-verbs` (shared name parts, score 10 each).
+  Deterministic order: `sort-by name | sort-by {|m| 0 - $m.score}` — Nushell's
+  `sort-by ... --reverse` is not a stable ascending-tie sort (measured).
+- **`fleet find <words...> [--json]`** — `scripts/find.nu`: exit 0 with
+  matches (table + `--json` rows with `score`/`why`), exit 1 when nothing
+  matches (`--json` prints `[]`), exit 2 on no words (usage on stderr).
+- **SessionStart** — `scripts/hooks/session-brain.nu` renders the full compact
+  list after the memory block under
+  `🧰 fleet catalogue — deterministic (fleet find <words> · fleet <verb> --help):`
+  (fail-open: an empty/broken catalogue falls back to the legacy four lines).
+- **Prompt-time matcher** — `scripts/hooks/fleet-catalog.nu` (symlinked in
+  `~/.zcode/hooks/`, registered in `config.json` `UserPromptSubmit`, timeout
+  5 s): reads the prompt, emits `additionalContext` with up to 3 strong
+  matches (`🎯 fleet verbs matching this prompt ...`), stays silent
+  otherwise, always exits 0.
+- **Reuse gate** — `scripts/newscript.nu` refuses a name sharing a part with
+  an existing verb (`close existing verbs: ...`) unless `--distinct`.
+- **Byte vs grapheme** — `str length` counts UTF-8 bytes in 0.118;
+  `str length -g` counts grapheme clusters. `clip` uses `-g` so the width
+  matches `str substring`.
