@@ -106,8 +106,9 @@ match against without a model call:
   `status` stays), `folded-tokens` (adds hyphen parts to args/desc tokens:
   `audit-then-clean` yields `clean`, `--dry-run` yields `dry`), `name-parts`
   (folded), `match-catalog` (exact verb name +20 on the raw token, folded
-  name part +10, folded name substring len≥4 +8 with a `name:` tag — so a
-  prefix like `health` reaches the hint band — folded argument token +2,
+  name part +10, folded name substring len≥5 +8 with a `name:` tag — so a
+  prefix like `health` reaches the hint band, while a 4-letter generic word
+  like `work` never hits `worktree-sweep` — folded argument token +2,
   folded description token +1; `why` lists the evidence tags; ties break by
   name ascending), `hint-block` (strong hit = `name:` tag or score ≥8, top
   `limit` lines), `catalog-block` (sorted `name — description`, description
