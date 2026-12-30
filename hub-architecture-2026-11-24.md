@@ -98,15 +98,29 @@ match against without a model call:
   so the JSON row shape (`name`, `kind`, `script`, `arguments`, `description`)
   is one definition.
 - **Pure matcher** — `lib/fleet.nu`: `words-of` (lowercase, split on
-  non-alphanumerics, drop 1-char tokens and stopwords), `match-catalog`
-  (exact verb name +20, name part +10, name substring len≥4 +8 with a `name:`
-  tag — so a prefix like `health` reaches the hint band — argument token +2,
-  description token +1; `why` lists the evidence tags; ties break by
+  non-alphanumerics, drop 1-char tokens and stopwords: articles/prepositions,
+  quantifiers/determiners `all any each every some more most other same
+  current running`, `fleet`, generic commands, `file(s) script(s) tests`),
+  `fold-of` (light singular fold for tokens len ≥ 5: strip one trailing `s`
+  with `ss`/`us`/`is` guards — `worktrees`→`worktree`, `deploys`→`deploy`,
+  `status` stays), `folded-tokens` (adds hyphen parts to args/desc tokens:
+  `audit-then-clean` yields `clean`, `--dry-run` yields `dry`), `name-parts`
+  (folded), `match-catalog` (exact verb name +20 on the raw token, folded
+  name part +10, folded name substring len≥4 +8 with a `name:` tag — so a
+  prefix like `health` reaches the hint band — folded argument token +2,
+  folded description token +1; `why` lists the evidence tags; ties break by
   name ascending), `hint-block` (strong hit = `name:` tag or score ≥8, top
   `limit` lines), `catalog-block` (sorted `name — description`, description
   clipped to 90 graphemes), `near-verbs` (shared name parts, score 10 each).
   Deterministic order: `sort-by name | sort-by {|m| 0 - $m.score}` — Nushell's
   `sort-by ... --reverse` is not a stable ascending-tie sort (measured).
+- **Prompt battery** — `tests/lib/fleet-prompts.nu` runs real prompt phrases
+  against the live catalogue (expected top verb + hint fired or silent) and
+  checks every verb name ranks itself first (except the stopword-shaped
+  `find`, the lookup tool). Regression rows: `Clean all the worktrees in my
+  mac` → `worktree-sweep` (12, `args:clean name:worktree`); `Stop all de
+  current deploys` → `deploy-stop` (20); `Check fleet health` → `healthcheck`
+  (8); `run tests` and `zzzz nothing` stay silent.
 - **`fleet find <words...> [--json]`** — `scripts/find.nu`: exit 0 with
   matches (table + `--json` rows with `score`/`why`), exit 1 when nothing
   matches (`--json` prints `[]`), exit 2 on no words (usage on stderr).
